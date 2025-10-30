@@ -4,6 +4,7 @@
 #include <fstream>
 #include "PipeManager.h"
 #include "Renderer.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 // Constructor
 Game::Game(unsigned int width, unsigned int height)
@@ -33,7 +34,7 @@ void Game::Run()
 
     while (!glfwWindowShouldClose(this->window))
     {
-        std::cout << "Game loop iteration." << std::flush << std::endl;
+        // std::cout << "Game loop iteration." << std::flush << std::endl;
         float currentFrame = (float)glfwGetTime();
         float deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
@@ -141,6 +142,13 @@ void Game::initGameObjects()
         exit(-1);
     }
 
+    try {
+        textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
+    } catch (const std::exception& e) {
+        std::cerr << "Error initializing text shader: " << e.what() << std::flush << std::endl;
+        exit(-1);
+    }
+
     player.SetupRenderData();
 }
 
@@ -175,10 +183,40 @@ void Game::Render()
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    renderer.RenderPlayer(player, *playerShader, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+    glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(this->Width), 0.0f, static_cast<float>(this->Height));
+    textShader->use();
+    textShader->setMat4("projection", projection);
 
-    if (this->State == GAME_ACTIVE || this->State == GAME_PAUSED) {
-        renderer.RenderObstacles(*obstacleShader, pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
+    if (this->State == GAME_MENU)
+    {
+        // Title: Flap Circle
+        renderer.RenderText(*textShader, "Flap Circle", (this->Width / 2) - 250.0f, this->Height - 100.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f));
+
+        // Menu: Iniciar button
+        renderer.RenderText(*textShader, "Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+
+        // Info Panel
+        renderer.RenderText(*textShader, "Space: Jump", 10.0f, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderText(*textShader, "P: Pause", 10.0f, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderText(*textShader, "R: Reset (Game Over)", 10.0f, 40.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+    }
+    else
+    {
+        renderer.RenderPlayer(player, *playerShader, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+
+        if (this->State == GAME_ACTIVE || this->State == GAME_PAUSED)
+        {
+            renderer.RenderObstacles(*obstacleShader, pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
+            // Render score
+            renderer.RenderText(*textShader, std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+        }
+
+        if (this->State == GAME_OVER)
+        {
+            renderer.RenderText(*textShader, "Game Over", (this->Width / 2) - 150.0f, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f));
+            renderer.RenderText(*textShader, "Score: " + std::to_string(this->score), (this->Width / 2) - 100.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+            renderer.RenderText(*textShader, "High Score: " + std::to_string(this->highScore), (this->Width / 2) - 150.0f, this->Height / 2 - 100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+        }
     }
 }
 

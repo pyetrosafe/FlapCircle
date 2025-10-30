@@ -19,6 +19,7 @@ Win32/
 
 # Keep files and folders
 !libs/
+!libs/**/bin/
 !libs/**/Release/
 !libs/**/x64/
 !libs/**/Win32/

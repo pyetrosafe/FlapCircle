@@ -50,6 +50,7 @@ private:
 
     std::unique_ptr<Shader> playerShader;
     std::unique_ptr<Shader> obstacleShader;
+    std::unique_ptr<Shader> textShader;
 
     float gravity;
 
