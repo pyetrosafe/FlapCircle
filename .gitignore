@@ -1,0 +1,61 @@
+# Compiled binaries and object files
+*.o
+*.obj
+*.exe
+*.dll
+*.lib
+*.so
+*.a
+*.out
+
+
+# Build directories
+build/
+bin/
+Debug/
+Release/
+x64/
+Win32/
+
+# Keep files and folders
+!libs/
+!libs/**/Release/
+!libs/**/x64/
+!libs/**/Win32/
+!libs/**/*.lib
+!libs/**/*.dll
+
+# IDE-specific files (Visual Studio, VS Code, etc.)
+.vs/
+.vscode/
+*.suo
+*.user
+*.ncb
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+ipch/
+
+# CMake build files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+CTestTestfile.cmake
+
+# Temporary files
+*~
+*.bak
+*.tmp
+
+# Dependency files (if not managed by package manager)
+# Consider including if you are directly embedding libraries
+# and want to version control them. Otherwise, exclude.
+# For example, if you're using libraries like GLM, GLEW, GLFW:
+# external/
+# lib/
+
+# User-specific settings
+.DS_Store # macOS
+Thumbs.db # Windows
