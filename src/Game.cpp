@@ -77,9 +77,13 @@ void Game::initOpenGL()
         exit(-1);
     }
 
+    // Center the window
+    const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
+    glfwSetWindowPos(this->window, (mode->width - this->Width) / 2, (mode->height - this->Height) / 2);
     glfwMakeContextCurrent(this->window);
     glfwSetWindowUserPointer(this->window, this);
     glfwSetKeyCallback(this->window, Game::KeyCallback);
+    glfwSetFramebufferSizeCallback(this->window, Game::FramebufferSizeCallback);
 
     // Set OpenGL viewport
     glViewport(0, 0, this->Width, this->Height);
@@ -90,6 +94,34 @@ void Game::initOpenGL()
         glfwTerminate();
         exit(-1);
     }
+}
+
+void Game::FramebufferSizeCallback(GLFWwindow* window, int width, int height)
+{
+    Game* game = static_cast<Game*>(glfwGetWindowUserPointer(window));
+    if (game) {
+        game->onFramebufferSizeChange(width, height);
+    }
+}
+
+void Game::onFramebufferSizeChange(int width, int height)
+{
+    // Calculate the new viewport to maintain 16:9 aspect ratio
+    float targetAspectRatio = 16.0f / 9.0f;
+    int newWidth = width;
+    int newHeight = (int)(newWidth / targetAspectRatio);
+
+    if (newHeight > height) {
+        newHeight = height;
+        newWidth = (int)(newHeight * targetAspectRatio);
+    }
+
+    int x = (width - newWidth) / 2;
+    int y = (height - newHeight) / 2;
+
+    glViewport(x, y, newWidth, newHeight);
+    this->Width = width; // Update internal width/height to reflect actual window size
+    this->Height = height;
 }
 
 void Game::initGameObjects()

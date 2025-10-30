@@ -2,7 +2,7 @@
 
 int main()
 {
-    Game game(800, 600);
+    Game game(1280, 720);
     game.Run();
 
     return 0;

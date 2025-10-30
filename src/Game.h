@@ -35,6 +35,7 @@ public:
 
     // Callbacks
     static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
+    static void FramebufferSizeCallback(GLFWwindow* window, int width, int height);
 
 private:
     unsigned int Width, Height;
@@ -61,6 +62,7 @@ private:
     void saveHighScore();
     int loadHighScore();
     bool checkCollision(const glm::vec2& playerPos, float playerRadius, const Pipe& pipe);
+    void onFramebufferSizeChange(int width, int height);
 };
 
 #endif
