@@ -11,6 +11,7 @@ class Shader
 public:
     unsigned int ID;
 
+    Shader() = default; // Default constructor
     Shader(const std::string& vertexPath, const std::string& fragmentPath);
     void use();
     void setMat4(const std::string& name, const glm::mat4& mat) const;

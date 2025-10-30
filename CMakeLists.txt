@@ -11,7 +11,7 @@ include_directories(${CMAKE_SOURCE_DIR}/libs/include)
 link_directories(${CMAKE_SOURCE_DIR}/libs)
 
 # Adiciona o executável
-add_executable(FlapCircle src/main.cpp src/Shader.cpp src/Player.cpp)
+add_executable(FlapCircle src/main.cpp src/Shader.cpp src/Player.cpp src/Game.cpp src/PipeManager.cpp src/Renderer.cpp)
 
 # Linka as bibliotecas
 target_link_libraries(FlapCircle glfw3 glew32 opengl32)

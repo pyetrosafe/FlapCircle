@@ -22,6 +22,7 @@ public:
     void Jump();
     void Reset(glm::vec2 pos);
     bool CheckCollisionWithBounds();
+    void SetupRenderData();
 
 private:
     unsigned int VAO, VBO;

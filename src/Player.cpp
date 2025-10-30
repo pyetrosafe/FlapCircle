@@ -6,6 +6,10 @@
 Player::Player(glm::vec2 pos, float radius, float jumpForce, float gravity)
     : Position(pos), Radius(radius), JumpForce(jumpForce), Gravity(gravity), Velocity(0.0f, 0.0f)
 {
+}
+
+void Player::SetupRenderData()
+{
     initRenderData();
 }
 
