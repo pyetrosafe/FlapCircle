@@ -5,6 +5,8 @@
 #include <cmath>
 #include <random>
 
+#include "Shader.h"
+#include "Player.h"
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 
@@ -29,21 +31,17 @@ struct Pipe {
 
 // Variáveis globais
 GameState State = GAME_MENU;
-glm::vec2 playerPosition;
-glm::vec2 playerVelocity;
 std::vector<Pipe> pipes;
 int score;
 int highScore = 0;
-const float jumpForce = 0.4f;
 
 // Protótipos
 void processInput(GLFWwindow *window);
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
-void resetGame();
+void resetGame(Player& player);
 void saveHighScore(int score);
 int loadHighScore();
-std::string readShaderFile(const std::string& filePath);
-unsigned int createShaderProgram(const std::string& vertexPath, const std::string& fragmentPath);
+
 Pipe createPipe(float x_position);
 bool checkCollision(const glm::vec2& playerPos, float playerRadius, const Pipe& pipe, float pipeWidth, float pipeGap);
 
@@ -65,38 +63,29 @@ int main() {
         return -1;
     }
     glfwMakeContextCurrent(window);
-    glfwSetKeyCallback(window, key_callback);
 
+    // Inicializa GLEW
+    glewExperimental = GL_TRUE;
     if (glewInit() != GLEW_OK) {
         std::cerr << "Erro ao inicializar GLEW!" << std::endl;
+        glfwTerminate();
         return -1;
     }
 
-    highScore = loadHighScore();
-    std::cout << "High Score: " << highScore << std::endl;
+    // Compila e carrega os shaders
+    Shader playerShader("shaders/player.vert", "shaders/player.frag");
+    Shader obstacleShader("shaders/obstacle.vert", "shaders/obstacle.frag");
 
-    // Shaders
-    unsigned int playerShaderProgram = createShaderProgram("../shaders/player.vert", "../shaders/player.frag");
-    unsigned int obstacleShaderProgram = createShaderProgram("../shaders/obstacle.vert", "../shaders/obstacle.frag");
+        // Constantes do jogo
+    const float gravity = -0.8f;
+    const float pipeGap = 0.4f;
+    const float pipe_speed = 0.3f;
+    const float pipe_interval = 1.5f;
 
-    // Geometria do Jogador (Círculo)
-    std::vector<float> circleVertices;
-    float radius = 0.1f;
-    int numSegments = 50;
-    for (int i = 0; i <= numSegments; i++) {
-        float angle = i * 2.0f * 3.1415926f / numSegments;
-        circleVertices.push_back(radius * cos(angle));
-        circleVertices.push_back(radius * sin(angle));
-    }
+    Player player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.4f, gravity);
 
-    unsigned int playerVBO, playerVAO;
-    glGenVertexArrays(1, &playerVAO);
-    glGenBuffers(1, &playerVBO);
-    glBindVertexArray(playerVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, playerVBO);
-    glBufferData(GL_ARRAY_BUFFER, circleVertices.size() * sizeof(float), circleVertices.data(), GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
+    glfwSetKeyCallback(window, key_callback);
+    glfwSetWindowUserPointer(window, &player);
 
     // Geometria do Obstáculo (Retângulo)
     float pipeWidth = 0.2f;
@@ -122,13 +111,8 @@ int main() {
 
     glBindVertexArray(0);
 
-    // Constantes do jogo
-    const float gravity = -0.8f;
-    const float pipeGap = 0.4f;
-    const float pipe_speed = 0.3f;
-    const float pipe_interval = 1.5f;
-
-    resetGame();
+    ::highScore = loadHighScore();
+    resetGame(player);
 
     // Controle de tempo
     float lastFrame = 0.0f;
@@ -150,39 +134,38 @@ int main() {
 
         processInput(window);
 
-        if (State == GAME_ACTIVE) {
-            playerVelocity.y += gravity * deltaTime;
-            playerPosition.y += playerVelocity.y * deltaTime;
+        if (::State == GAME_ACTIVE) {
+            player.Update(deltaTime);
 
             // Colisão com o teto e o chão
-            if (playerPosition.y + radius > 1.0f || playerPosition.y - radius < -1.0f) {
-                State = GAME_OVER;
+            if (player.CheckCollisionWithBounds()) {
+                ::State = GAME_OVER;
             }
 
             // Movimento e geração de canos
-            for(auto& pipe : pipes) {
+            for(auto& pipe : ::pipes) {
                 pipe.x_position -= pipe_speed * deltaTime;
 
                 // Checa se o jogador passou pelo cano
-                if (!pipe.passed && pipe.x_position < playerPosition.x) {
+                if (!pipe.passed && pipe.x_position < player.Position.x) {
                     pipe.passed = true;
-                    score++;
-                    std::cout << "Score: " << score << std::endl;
+                    ::score++;
+                    std::cout << "Score: " << ::score << std::endl;
                 }
             }
 
-            if (!pipes.empty() && pipes.back().x_position < (2.0f - pipe_interval)) {
-                pipes.push_back(createPipe(pipes.back().x_position + pipe_interval));
+            if (!::pipes.empty() && ::pipes.back().x_position < (2.0f - pipe_interval)) {
+                ::pipes.push_back(createPipe(::pipes.back().x_position + pipe_interval));
             }
 
-            if (!pipes.empty() && pipes.front().x_position < -1.5f) { // Remove canos que saíram da tela
-                pipes.erase(pipes.begin());
+            if (!::pipes.empty() && ::pipes.front().x_position < -1.5f) { // Remove canos que saíram da tela
+                ::pipes.erase(::pipes.begin());
             }
 
             // Checa colisão com os canos
-            for(const auto& pipe : pipes) {
-                if (checkCollision(playerPosition, radius, pipe, pipeWidth, pipeGap)) {
-                    State = GAME_OVER;
+            for(const auto& pipe : ::pipes) {
+                if (checkCollision(player.Position, player.Radius, pipe, pipeWidth, pipeGap)) {
+                    ::State = GAME_OVER;
                 }
             }
         }
@@ -191,36 +174,20 @@ int main() {
         glClear(GL_COLOR_BUFFER_BIT);
 
         // Desenha o jogador
-        glUseProgram(playerShaderProgram);
-        int colorLoc = glGetUniformLocation(playerShaderProgram, "ourColor");
-        
-        glm::mat4 playerModel = glm::mat4(1.0f);
-        if (State == GAME_OVER) {
-            glUniform4fv(colorLoc, 1, glm::value_ptr(gameOverColor));
-            playerModel = glm::scale(playerModel, glm::vec3(1.5f, 1.5f, 1.0f));
-        } else {
-            glUniform4fv(colorLoc, 1, glm::value_ptr(colors[score % colors.size()]));
-        }
-
-        playerModel = glm::translate(playerModel, glm::vec3(playerPosition, 0.0f));
-        unsigned int modelLoc = glGetUniformLocation(playerShaderProgram, "model");
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(playerModel));
-        glBindVertexArray(playerVAO);
-        glDrawArrays(GL_TRIANGLE_FAN, 0, numSegments + 1);
+        player.Render(playerShader, colors[::score % colors.size()], gameOverColor, ::score, colors.size(), ::State == GAME_OVER);
 
         // Desenha os obstáculos
-        if (State == GAME_ACTIVE || State == GAME_PAUSED) {
-            glUseProgram(obstacleShaderProgram);
+        if (::State == GAME_ACTIVE || ::State == GAME_PAUSED) {
+            obstacleShader.use();
             glBindVertexArray(obstacleVAO);
-            modelLoc = glGetUniformLocation(obstacleShaderProgram, "model");
 
-            for(const auto& pipe : pipes) {
+            for(const auto& pipe : ::pipes) {
                 // Cano de baixo
                 float bottomPipeHeight = (pipe.gap_y_position - pipeGap / 2) + 1.0f;
                 glm::mat4 bottomObstacleModel = glm::mat4(1.0f);
                 bottomObstacleModel = glm::translate(bottomObstacleModel, glm::vec3(pipe.x_position, -1.0f + bottomPipeHeight / 2.0f, 0.0f));
                 bottomObstacleModel = glm::scale(bottomObstacleModel, glm::vec3(1.0f, bottomPipeHeight, 1.0f));
-                glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(bottomObstacleModel));
+                obstacleShader.setMat4("model", bottomObstacleModel);
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
                 // Cano de cima
@@ -228,7 +195,7 @@ int main() {
                 glm::mat4 topObstacleModel = glm::mat4(1.0f);
                 topObstacleModel = glm::translate(topObstacleModel, glm::vec3(pipe.x_position, 1.0f - topPipeHeight / 2.0f, 0.0f));
                 topObstacleModel = glm::scale(topObstacleModel, glm::vec3(1.0f, topPipeHeight, 1.0f));
-                glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(topObstacleModel));
+                obstacleShader.setMat4("model", topObstacleModel);
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             }
         }
@@ -239,15 +206,10 @@ int main() {
         glfwPollEvents();
     }
 
-    saveHighScore(score);
+    saveHighScore(::score);
 
-    glDeleteVertexArrays(1, &playerVAO);
-    glDeleteBuffers(1, &playerVBO);
-    glDeleteProgram(playerShaderProgram);
-    glDeleteVertexArrays(1, &obstacleVAO);
-    glDeleteBuffers(1, &obstacleVBO);
-    glDeleteBuffers(1, &obstacleEBO);
-    glDeleteProgram(obstacleShaderProgram);
+
+
 
     glfwTerminate();
     return 0;
@@ -260,44 +222,44 @@ void processInput(GLFWwindow *window) {
 }
 
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+    Player* player = static_cast<Player*>(glfwGetWindowUserPointer(window));
     if (action == GLFW_PRESS) {
         if (key == GLFW_KEY_SPACE) {
-            if (State == GAME_MENU) {
-                State = GAME_ACTIVE;
-                playerVelocity.y = jumpForce;
-            } else if (State == GAME_ACTIVE) {
-                playerVelocity.y = jumpForce;
-            } else if (State == GAME_OVER) {
-                saveHighScore(score);
-                resetGame();
-                State = GAME_MENU;
+            if (::State == GAME_MENU) {
+                ::State = GAME_ACTIVE;
+                player->Jump();
+            } else if (::State == GAME_ACTIVE) {
+                player->Jump();
+            } else if (::State == GAME_OVER) {
+                saveHighScore(::score);
+                resetGame(*player); // Pass player to resetGame
+                ::State = GAME_MENU;
             }
         } else if (key == GLFW_KEY_P) {
-            if (State == GAME_ACTIVE) {
-                State = GAME_PAUSED;
-            } else if (State == GAME_PAUSED) {
-                State = GAME_ACTIVE;
+            if (::State == GAME_ACTIVE) {
+                ::State = GAME_PAUSED;
+            } else if (::State == GAME_PAUSED) {
+                ::State = GAME_ACTIVE;
             }
         }
     }
 }
 
-void resetGame() {
-    playerPosition = glm::vec2(-0.5f, 0.0f);
-    playerVelocity = glm::vec2(0.0f, 0.0f);
-    score = 0;
-    pipes.clear();
-    pipes.push_back(createPipe(0.8f));
+void resetGame(Player& player) {
+    player.Reset(glm::vec2(-0.5f, 0.0f));
+    ::score = 0;
+    ::pipes.clear();
+    ::pipes.push_back(createPipe(0.8f));
 }
 
 void saveHighScore(int score) {
-    if (score > highScore) {
-        highScore = score;
+    if (score > ::highScore) {
+        ::highScore = score;
         std::ofstream file("highscore.txt");
         if (file.is_open()) {
-            file << highScore;
+            file << ::highScore;
             file.close();
-            std::cout << "New High Score: " << highScore << std::endl;
+            std::cout << "New High Score: " << ::highScore << std::endl;
         }
     }
 }
@@ -312,62 +274,7 @@ int loadHighScore() {
     return hs;
 }
 
-std::string readShaderFile(const std::string& filePath) {
-    std::ifstream shaderFile(filePath);
-    if (!shaderFile.is_open()) {
-        std::cerr << "Erro ao abrir o arquivo: " << filePath << std::endl;
-        return "";
-    }
-    std::stringstream shaderStream;
-    shaderStream << shaderFile.rdbuf();
-    shaderFile.close();
-    return shaderStream.str();
-}
 
-unsigned int createShaderProgram(const std::string& vertexPath, const std::string& fragmentPath) {
-    std::string vertexCode = readShaderFile(vertexPath);
-    std::string fragmentCode = readShaderFile(fragmentPath);
-
-    const char* vShaderCode = vertexCode.c_str();
-    const char* fShaderCode = fragmentCode.c_str();
-
-    unsigned int vertex, fragment;
-    int success;
-    char infoLog[512];
-
-    vertex = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertex, 1, &vShaderCode, NULL);
-    glCompileShader(vertex);
-    glGetShaderiv(vertex, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(vertex, 512, NULL, infoLog);
-        std::cerr << "ERRO::SHADER::VERTEX::COMPILACAO_FALHOU\n" << infoLog << std::endl;
-    }
-
-    fragment = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragment, 1, &fShaderCode, NULL);
-    glCompileShader(fragment);
-    glGetShaderiv(fragment, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(fragment, 512, NULL, infoLog);
-        std::cerr << "ERRO::SHADER::FRAGMENT::COMPILACAO_FALHOU\n" << infoLog << std::endl;
-    }
-
-    unsigned int ID = glCreateProgram();
-    glAttachShader(ID, vertex);
-    glAttachShader(ID, fragment);
-    glLinkProgram(ID);
-    glGetProgramiv(ID, GL_LINK_STATUS, &success);
-    if (!success) {
-        glGetProgramInfoLog(ID, 512, NULL, infoLog);
-        std::cerr << "ERRO::PROGRAMA::LINKAGEM_FALHOU\n" << infoLog << std::endl;
-    }
-
-    glDeleteShader(vertex);
-    glDeleteShader(fragment);
-
-    return ID;
-}
 
 Pipe createPipe(float x_position) {
     std::random_device rd;
