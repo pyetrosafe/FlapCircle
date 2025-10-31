@@ -185,29 +185,12 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
         float padding_y = (y_max - y_min) * 0.1f;
 
         // Render background
-        this->textBackgroundShader.use();
-        this->textBackgroundShader.setMat4("projection", projection);
-        this->textBackgroundShader.setVec3("color", backgroundColor.value());
-
         float bg_x = x - padding_x;
         float bg_y = y_min - padding_y;
         float bg_w = total_width + 2 * padding_x;
         float bg_h = (y_max - y_min) + 2 * padding_y;
 
-        float vertices[6][4] = {
-            { bg_x,      bg_y + bg_h, 0.0f, 0.0f },
-            { bg_x,      bg_y,        0.0f, 1.0f },
-            { bg_x + bg_w, bg_y,        1.0f, 1.0f },
-            { bg_x,      bg_y + bg_h, 0.0f, 0.0f },
-            { bg_x + bg_w, bg_y,        1.0f, 1.0f },
-            { bg_x + bg_w, bg_y + bg_h, 1.0f, 0.0f }
-        };
-
-        glBindVertexArray(this->textBackgroundVAO);
-        glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-        glBindVertexArray(0);
+        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection);
     }
 
     // Render text
