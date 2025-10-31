@@ -12,6 +12,8 @@ Renderer::~Renderer()
     glDeleteBuffers(1, &this->obstacleEBO);
     glDeleteVertexArrays(1, &this->textVAO);
     glDeleteBuffers(1, &this->textVBO);
+    glDeleteVertexArrays(1, &this->textBackgroundVAO);
+    glDeleteBuffers(1, &this->textBackgroundVBO);
     // Delete character textures
     for (auto const& [key, val] : this->Characters)
     {
@@ -136,6 +138,19 @@ void Renderer::setupTextRendering()
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
+
+    // Setup text background
+    this->textBackgroundShader = Shader("shaders/text_background.vert", "shaders/text_background.frag");
+    glGenVertexArrays(1, &this->textBackgroundVAO);
+    glGenBuffers(1, &this->textBackgroundVBO);
+    glBindVertexArray(this->textBackgroundVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+
     std::cout << "Text rendering setup complete." << std::endl;
 }
 
@@ -144,52 +159,159 @@ void Renderer::RenderPlayer(Player& player, Shader& playerShader, const glm::vec
     player.Render(playerShader, color, gameOverColor, score, numColors, isGameOver);
 }
 
-void Renderer::RenderText(Shader& shader, std::string text, float x, float y, float scale, glm::vec3 color)
+void Renderer::RenderText(Shader& shader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor)
 {
+    if (backgroundColor.has_value())
+    {
+        // First pass: calculate bounding box
+        float x_cursor = x;
+        float y_min = y;
+        float y_max = y;
+        float total_width = 0;
+
+        for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
+        {
+            Character ch = Characters[*c];
+            float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
+            float h = ch.Size.y * scale;
+            if (ypos < y_min) y_min = ypos;
+            if (ypos + h > y_max) y_max = ypos + h;
+            x_cursor += (ch.Advance >> 6) * scale;
+        }
+        total_width = x_cursor - x;
+
+        // Add padding
+        float padding_x = total_width * 0.1f;
+        float padding_y = (y_max - y_min) * 0.1f;
+
+        // Render background
+        this->textBackgroundShader.use();
+        this->textBackgroundShader.setMat4("projection", projection);
+        this->textBackgroundShader.setVec3("color", backgroundColor.value());
+
+        float bg_x = x - padding_x;
+        float bg_y = y_min - padding_y;
+        float bg_w = total_width + 2 * padding_x;
+        float bg_h = (y_max - y_min) + 2 * padding_y;
+
+        float vertices[6][4] = {
+            { bg_x,      bg_y + bg_h, 0.0f, 0.0f },
+            { bg_x,      bg_y,        0.0f, 1.0f },
+            { bg_x + bg_w, bg_y,        1.0f, 1.0f },
+            { bg_x,      bg_y + bg_h, 0.0f, 0.0f },
+            { bg_x + bg_w, bg_y,        1.0f, 1.0f },
+            { bg_x + bg_w, bg_y + bg_h, 1.0f, 0.0f }
+        };
+
+        glBindVertexArray(this->textBackgroundVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glBindVertexArray(0);
+    }
+
+    // Render text
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    // activate corresponding render state
     shader.use();
     glUniform3f(glGetUniformLocation(shader.ID, "textColor"), color.x, color.y, color.z);
     glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(textVAO);
 
-    // iterate through all characters
-    std::string::const_iterator c;
-    for (c = text.begin(); c != text.end(); c++)
+    float original_x = x;
+    for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
         Character ch = Characters[*c];
-
-        float xpos = x + ch.Bearing.x * scale;
+        float xpos = original_x + ch.Bearing.x * scale;
         float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
-
         float w = ch.Size.x * scale;
         float h = ch.Size.y * scale;
-        // update VBO for each character
-        float vertices[6][4] = {
+
+        float text_vertices[6][4] = {
             { xpos,     ypos + h,   0.0f, 0.0f },
             { xpos,     ypos,       0.0f, 1.0f },
             { xpos + w, ypos,       1.0f, 1.0f },
-
             { xpos,     ypos + h,   0.0f, 0.0f },
             { xpos + w, ypos,       1.0f, 1.0f },
             { xpos + w, ypos + h,   1.0f, 0.0f }
         };
-        // render glyph texture over quad
+
         glBindTexture(GL_TEXTURE_2D, ch.TextureID);
-        // update content of VBO memory
         glBindBuffer(GL_ARRAY_BUFFER, textVBO);
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices); // be sure to use glBufferSubData and not glBufferData
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        // render quad
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(text_vertices), text_vertices);
         glDrawArrays(GL_TRIANGLES, 0, 6);
-        // now advance cursors for next glyph (note that advance is number of 1/64 pixels)
-        x += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64 (divide amount of 1/64th pixels by 64 to get amount of pixels))
+        original_x += (ch.Advance >> 6) * scale;
     }
+
     glBindVertexArray(0);
     glBindTexture(GL_TEXTURE_2D, 0);
     glDisable(GL_BLEND);
+}
+
+void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection)
+{
+    this->textBackgroundShader.use();
+    this->textBackgroundShader.setMat4("projection", projection);
+    this->textBackgroundShader.setVec3("color", color);
+
+    float vertices[6][4] = {
+        { x,      y + height, 0.0f, 0.0f },
+        { x,      y,        0.0f, 1.0f },
+        { x + width, y,        1.0f, 1.0f },
+
+        { x,      y + height, 0.0f, 0.0f },
+        { x + width, y,        1.0f, 1.0f },
+        { x + width, y + height, 1.0f, 0.0f }
+    };
+
+    glBindVertexArray(this->textBackgroundVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+}
+
+glm::vec2 Renderer::GetTextSize(std::string text, float scale)
+{
+    float total_width = 0;
+    float max_height = 0;
+
+    for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
+    {
+        Character ch = Characters[*c];
+        total_width += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
+        if (ch.Size.y * scale > max_height)
+        {
+            max_height = ch.Size.y * scale;
+        }
+    }
+    return glm::vec2(total_width, max_height);
+}
+
+glm::vec4 Renderer::GetTextBoundingBox(std::string text, float x, float y, float scale)
+{
+    float x_cursor = x;
+    float y_min = y;
+    float y_max = y;
+    float x_max = x;
+
+    for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
+    {
+        Character ch = Characters[*c];
+
+        float xpos = x_cursor + ch.Bearing.x * scale;
+        float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
+        float w = ch.Size.x * scale;
+        float h = ch.Size.y * scale;
+
+        if (ypos < y_min) y_min = ypos;
+        if (ypos + h > y_max) y_max = ypos + h;
+
+        x_cursor += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
+    }
+    x_max = x_cursor;
+
+    return glm::vec4(x, y_min, x_max, y_max);
 }
 
 void Renderer::RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)

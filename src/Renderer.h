@@ -11,6 +11,8 @@
 #include FT_FREETYPE_H
 #include <map>
 
+#include <optional>
+
 struct Character {
     unsigned int TextureID;  // ID handle of the glyph texture
     glm::ivec2   Size;       // Size of glyph
@@ -26,11 +28,16 @@ public:
     void Init(float pipeWidth, float pipeGap);
     void RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
     void RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
-    void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color);
+    void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor = std::nullopt);
+    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection);
+    glm::vec2 GetTextSize(std::string text, float scale);
+    glm::vec4 GetTextBoundingBox(std::string text, float x, float y, float scale);
 
 private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
     unsigned int textVAO, textVBO;
+    unsigned int textBackgroundVAO, textBackgroundVBO;
+    Shader textBackgroundShader;
     std::map<char, Character> Characters;
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();

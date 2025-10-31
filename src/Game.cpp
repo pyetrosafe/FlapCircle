@@ -152,8 +152,6 @@ void Game::initGameObjects()
     player.SetupRenderData();
 }
 
-
-
 void Game::ProcessInput(GLFWwindow* window)
 {
     // Input is handled by KeyCallback
@@ -190,15 +188,29 @@ void Game::Render()
     if (this->State == GAME_MENU)
     {
         // Title: Flap Circle
-        renderer.RenderText(*textShader, "Flap Circle", (this->Width / 2) - 250.0f, this->Height - 100.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f));
+        renderer.RenderText(*textShader, "Flap Circle", (this->Width / 2) - 250.0f, this->Height - 100.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), projection, glm::vec3(0.1f, 0.3f, 1.0f));
 
         // Menu: Iniciar button
-        renderer.RenderText(*textShader, "Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderText(*textShader, "Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(0.1f, 0.75f, 0.3f));
 
         // Info Panel
-        renderer.RenderText(*textShader, "Space: Jump", 10.0f, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
-        renderer.RenderText(*textShader, "P: Pause", 10.0f, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
-        renderer.RenderText(*textShader, "R: Reset (Game Over)", 10.0f, 40.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+        {
+            glm::vec4 box1 = renderer.GetTextBoundingBox("Space: Jump", 10.0f, 100.0f, 0.5f);
+            glm::vec4 box2 = renderer.GetTextBoundingBox("P: Pause", 10.0f, 70.0f, 0.5f);
+            glm::vec4 box3 = renderer.GetTextBoundingBox("R: Reset (Game Over)", 10.0f, 40.0f, 0.5f);
+
+            float min_x = 10.0f;
+            float min_y = box3.y;
+            float max_x = std::max(box1.z, std::max(box2.z, box3.z));
+            float max_y = box1.w;
+
+            float padding = 10.0f;
+            renderer.RenderRectangle(min_x - padding, min_y - padding, (max_x - min_x) + 2 * padding, (max_y - min_y) + 2 * padding, glm::vec3(0.2f, 0.2f, 0.2f), projection);
+
+            renderer.RenderText(*textShader, "Space: Jump", 10.0f, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
+            renderer.RenderText(*textShader, "P: Pause", 10.0f, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
+            renderer.RenderText(*textShader, "R: Reset (Game Over)", 10.0f, 40.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
+        }
     }
     else
     {
@@ -208,14 +220,14 @@ void Game::Render()
         {
             renderer.RenderObstacles(*obstacleShader, pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
             // Render score
-            renderer.RenderText(*textShader, std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+            renderer.RenderText(*textShader, std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
         }
 
         if (this->State == GAME_OVER)
         {
-            renderer.RenderText(*textShader, "Game Over", (this->Width / 2) - 150.0f, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f));
-            renderer.RenderText(*textShader, "Score: " + std::to_string(this->score), (this->Width / 2) - 100.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
-            renderer.RenderText(*textShader, "High Score: " + std::to_string(this->highScore), (this->Width / 2) - 150.0f, this->Height / 2 - 100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+            renderer.RenderText(*textShader, "Game Over", (this->Width / 2) - 150.0f, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
+            renderer.RenderText(*textShader, "Score: " + std::to_string(this->score), (this->Width / 2) - 100.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
+            renderer.RenderText(*textShader, "High Score: " + std::to_string(this->highScore), (this->Width / 2) - 150.0f, this->Height / 2 - 100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
         }
     }
 }
