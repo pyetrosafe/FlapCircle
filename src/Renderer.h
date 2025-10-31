@@ -29,7 +29,7 @@ public:
     void RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
     void RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
     void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor = std::nullopt);
-    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection);
+    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius = 0.0f);
     glm::vec2 GetTextSize(std::string text, float scale);
     glm::vec4 GetTextBoundingBox(std::string text, float x, float y, float scale);
 

@@ -190,7 +190,7 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
         float bg_w = total_width + 2 * padding_x;
         float bg_h = (y_max - y_min) + 2 * padding_y;
 
-        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection);
+        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection, 0.0f);
     }
 
     // Render text
@@ -231,11 +231,13 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
     glDisable(GL_BLEND);
 }
 
-void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection)
+void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius)
 {
     this->rectangleShader.use();
     this->rectangleShader.setMat4("projection", projection);
     this->rectangleShader.setVec3("color", color);
+    this->rectangleShader.setFloat("cornerRadius", cornerRadius);
+    this->rectangleShader.setVec2("rectSize", glm::vec2(width, height));
 
     float vertices[6][4] = {
         { x,      y + height, 0.0f, 0.0f },
