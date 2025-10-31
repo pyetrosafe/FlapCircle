@@ -12,8 +12,8 @@ Renderer::~Renderer()
     glDeleteBuffers(1, &this->obstacleEBO);
     glDeleteVertexArrays(1, &this->textVAO);
     glDeleteBuffers(1, &this->textVBO);
-    glDeleteVertexArrays(1, &this->textBackgroundVAO);
-    glDeleteBuffers(1, &this->textBackgroundVBO);
+    glDeleteVertexArrays(1, &this->rectangleVAO);
+    glDeleteBuffers(1, &this->rectangleVBO);
     // Delete character textures
     for (auto const& [key, val] : this->Characters)
     {
@@ -140,11 +140,11 @@ void Renderer::setupTextRendering()
     glBindVertexArray(0);
 
     // Setup text background
-    this->textBackgroundShader = Shader("shaders/text_background.vert", "shaders/text_background.frag");
-    glGenVertexArrays(1, &this->textBackgroundVAO);
-    glGenBuffers(1, &this->textBackgroundVBO);
-    glBindVertexArray(this->textBackgroundVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
+    this->rectangleShader = Shader("shaders/text_background.vert", "shaders/text_background.frag");
+    glGenVertexArrays(1, &this->rectangleVAO);
+    glGenBuffers(1, &this->rectangleVBO);
+    glBindVertexArray(this->rectangleVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->rectangleVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
@@ -233,9 +233,9 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
 
 void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection)
 {
-    this->textBackgroundShader.use();
-    this->textBackgroundShader.setMat4("projection", projection);
-    this->textBackgroundShader.setVec3("color", color);
+    this->rectangleShader.use();
+    this->rectangleShader.setMat4("projection", projection);
+    this->rectangleShader.setVec3("color", color);
 
     float vertices[6][4] = {
         { x,      y + height, 0.0f, 0.0f },
@@ -247,8 +247,8 @@ void Renderer::RenderRectangle(float x, float y, float width, float height, glm:
         { x + width, y + height, 1.0f, 0.0f }
     };
 
-    glBindVertexArray(this->textBackgroundVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, this->textBackgroundVBO);
+    glBindVertexArray(this->rectangleVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->rectangleVBO);
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);

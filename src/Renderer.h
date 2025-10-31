@@ -36,8 +36,8 @@ public:
 private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
     unsigned int textVAO, textVBO;
-    unsigned int textBackgroundVAO, textBackgroundVBO;
-    Shader textBackgroundShader;
+    unsigned int rectangleVAO, rectangleVBO;
+    Shader rectangleShader;
     std::map<char, Character> Characters;
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();
