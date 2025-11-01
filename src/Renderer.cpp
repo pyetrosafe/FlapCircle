@@ -25,6 +25,7 @@ void Renderer::Init(float pipeWidth, float pipeGap)
 {
     setupObstacleRendering(pipeWidth, pipeGap);
     setupTextRendering();
+    setupRectangleRendering();
 }
 
 void Renderer::setupObstacleRendering(float pipeWidth, float pipeGap)
@@ -139,7 +140,13 @@ void Renderer::setupTextRendering()
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
-    // Setup text background
+    std::cout << "Text rendering setup complete." << std::endl;
+}
+
+void Renderer::setupRectangleRendering()
+{
+    std::cout << "Setting up rectangle rendering..." << std::flush << std::endl;
+
     this->rectangleShader = Shader("shaders/text_background.vert", "shaders/text_background.frag");
     glGenVertexArrays(1, &this->rectangleVAO);
     glGenBuffers(1, &this->rectangleVBO);
@@ -150,8 +157,7 @@ void Renderer::setupTextRendering()
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
-
-    std::cout << "Text rendering setup complete." << std::endl;
+    std::cout << "Rectangle rendering setup complete." << std::flush << std::endl;
 }
 
 void Renderer::RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver)
@@ -159,40 +165,11 @@ void Renderer::RenderPlayer(Player& player, Shader& playerShader, const glm::vec
     player.Render(playerShader, color, gameOverColor, score, numColors, isGameOver);
 }
 
-void Renderer::RenderText(Shader& shader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor)
+/**
+    Character ch
+ */
+void Renderer::RenderText(Shader& shader, std::string text, float x, float y, float scale, glm::vec3 color)
 {
-    if (backgroundColor.has_value())
-    {
-        // First pass: calculate bounding box
-        float x_cursor = x;
-        float y_min = y;
-        float y_max = y;
-        float total_width = 0;
-
-        for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
-        {
-            Character ch = Characters[*c];
-            float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
-            float h = ch.Size.y * scale;
-            if (ypos < y_min) y_min = ypos;
-            if (ypos + h > y_max) y_max = ypos + h;
-            x_cursor += (ch.Advance >> 6) * scale;
-        }
-        total_width = x_cursor - x;
-
-        // Add padding
-        float padding_x = total_width * 0.1f;
-        float padding_y = (y_max - y_min) * 0.1f;
-
-        // Render background
-        float bg_x = x - padding_x;
-        float bg_y = y_min - padding_y;
-        float bg_w = total_width + 2 * padding_x;
-        float bg_h = (y_max - y_min) + 2 * padding_y;
-
-        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection, 0.0f);
-    }
-
     // Render text
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -231,6 +208,28 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
     glDisable(GL_BLEND);
 }
 
+void Renderer::RenderTextBox(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor, float cornerRadius)
+{
+    // Render background
+    if (backgroundColor.has_value()) {
+        TextBounds box = GetTextBoundingBox(text, x, y, scale);
+
+        // Add padding
+        float padding_x = box.width < 150.0f ? 15.0f : box.width * 0.1f;
+        float padding_y = box.height > box.width ? box.height * 0.1f : padding_x * 0.75f;
+
+        // Render background
+        float bg_x = x - padding_x;
+        float bg_y = box.bottom - padding_y;
+        float bg_w = box.width + 2 * padding_x;
+        float bg_h = box.height + 2 * padding_y;
+
+        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection, cornerRadius);
+    }
+
+    RenderText(textShader, text, x, y, scale, color);
+}
+
 void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius)
 {
     this->rectangleShader.use();
@@ -258,45 +257,46 @@ void Renderer::RenderRectangle(float x, float y, float width, float height, glm:
 
 glm::vec2 Renderer::GetTextSize(std::string text, float scale)
 {
-    float total_width = 0;
+    float width = 0;
     float max_height = 0;
 
     for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
         Character ch = Characters[*c];
-        total_width += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
+        width += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
         if (ch.Size.y * scale > max_height)
         {
             max_height = ch.Size.y * scale;
         }
     }
-    return glm::vec2(total_width, max_height);
+    return glm::vec2(width, max_height);
 }
 
-glm::vec4 Renderer::GetTextBoundingBox(std::string text, float x, float y, float scale)
+TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, float scale)
 {
-    float x_cursor = x;
     float y_min = y;
     float y_max = y;
     float x_max = x;
+    float width = 0;
+    float height = 0;
 
     for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
         Character ch = Characters[*c];
 
-        float xpos = x_cursor + ch.Bearing.x * scale;
         float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
-        float w = ch.Size.x * scale;
         float h = ch.Size.y * scale;
 
         if (ypos < y_min) y_min = ypos;
         if (ypos + h > y_max) y_max = ypos + h;
 
-        x_cursor += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
+        width += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
     }
-    x_max = x_cursor;
 
-    return glm::vec4(x, y_min, x_max, y_max);
+    x_max = width + x;
+    height = y_max - y_min;
+
+    return {x, y_min, x_max, y_max, width, height};
 }
 
 void Renderer::RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)

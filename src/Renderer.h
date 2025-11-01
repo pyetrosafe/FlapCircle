@@ -13,11 +13,30 @@
 
 #include <optional>
 
+/**
+ * TextureID:   ID handle of the glyph texture
+ * Size:        Size of glyph - Real printed area with alpha color (transparency colors)
+ * Bearing:     Offset from baseline to left/top of glyph. Left side padding glyph (It can be negative, moving the area to the right).
+ * Advance:     Offset to advance to next glyph
+ *
+ * To get the full width of the text, loop through each letter:
+ *      float total_width = 0;
+ *      for (std::string::const_iterator c = text.begin(); c != text.end(); c++) {
+ *          total_width += (ch.Advance >> 6) * scale; // It's a bit shift by 6 to get the value in pixels (2^6 = 64).
+ *      }
+ *
+ * To get the final x position of the text, add the total_width with start x position:
+ *      x_end_pos = total_width + x_start_pos;
+ */
 struct Character {
-    unsigned int TextureID;  // ID handle of the glyph texture
-    glm::ivec2   Size;       // Size of glyph
-    glm::ivec2   Bearing;    // Offset from baseline to left/top of glyph
-    unsigned int Advance;    // Offset to advance to next glyph
+    unsigned int TextureID;
+    glm::ivec2   Size;
+    glm::ivec2   Bearing;
+    unsigned int Advance;
+};
+
+struct TextBounds {
+    float left, bottom, right, top, width, height;
 };
 
 class Renderer {
@@ -28,10 +47,11 @@ public:
     void Init(float pipeWidth, float pipeGap);
     void RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
     void RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
-    void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor = std::nullopt);
+    void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color);
+    void RenderTextBox(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
     void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius = 0.0f);
     glm::vec2 GetTextSize(std::string text, float scale);
-    glm::vec4 GetTextBoundingBox(std::string text, float x, float y, float scale);
+    TextBounds GetTextBoundingBox(std::string text, float x, float y, float scale);
 
 private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
@@ -41,6 +61,7 @@ private:
     std::map<char, Character> Characters;
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();
+    void setupRectangleRendering();
 };
 
 #endif

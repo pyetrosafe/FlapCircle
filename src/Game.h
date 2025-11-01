@@ -31,6 +31,9 @@ public:
     void ProcessInput(GLFWwindow* window);
     void Update(float deltaTime);
     void Render();
+    void RenderGameMenu(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
+    void RenderGameActive(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
+    void RenderGameOver(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
     void Run();
 
     // Callbacks

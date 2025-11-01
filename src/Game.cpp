@@ -8,10 +8,15 @@
 
 // Constructor
 Game::Game(unsigned int width, unsigned int height)
-    : Width(width), Height(height), State(GAME_MENU),
-      player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.4f, -0.8f), // Default gravity
-      score(0), highScore(0),
-      pipeManager(0.2f, 0.4f, 0.3f, 1.5f), renderer(), gravity(-0.8f)
+    : Width(width),
+      Height(height),
+      State(GAME_MENU),
+      player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.4f, -0.8f),
+      score(0),
+      highScore(0),
+      pipeManager(0.2f, 0.4f, 0.3f, 1.5f),
+      renderer(),
+      gravity(-0.8f) // Default gravity
 {
     // Player colors
     playerColors.push_back(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f)); // White
@@ -185,79 +190,104 @@ void Game::Render()
     textShader->use();
     textShader->setMat4("projection", projection);
 
-    if (this->State == GAME_MENU)
+    switch (this->State)
     {
-        // Title: Flap Circle
-        renderer.RenderText(*textShader, "Flap Circle", (this->Width / 2) - 250.0f, this->Height - 100.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), projection, glm::vec3(0.1f, 0.3f, 1.0f));
+    case GAME_MENU:
+        RenderGameMenu(textShader, projection);
+        break;
 
-        // Menu: Iniciar button
-        renderer.RenderText(*textShader, "Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(0.1f, 0.75f, 0.3f));
+    case GAME_ACTIVE:
+        RenderGameActive(textShader, projection);
+        break;
 
-        // Info Panel
-        {
-            std::string textSpace = "Space: Jump";
-            std::string textP = "P: Pause";
-            std::string textR = "R: Reset (Game Over)";
+    case GAME_PAUSED:
+        RenderGameActive(textShader, projection);
+        break;
 
-            glm::vec4 box1 = renderer.GetTextBoundingBox(textSpace, 10.0f, 100.0f, 0.5f);
-            glm::vec4 box2 = renderer.GetTextBoundingBox(textP, 10.0f, 70.0f, 0.5f);
-            glm::vec4 box3 = renderer.GetTextBoundingBox(textR, 10.0f, 40.0f, 0.5f);
+    case GAME_OVER:
+        RenderGameOver(textShader, projection);
+        break;
 
-            float min_x = 10.0f;
-            float min_y = box3.y;
-            float max_x = std::max(box1.z, std::max(box2.z, box3.z));
-            float max_y = box1.w;
-
-            float padding = 10.0f;
-            renderer.RenderRectangle(min_x - padding, min_y - padding, (max_x - min_x) + 2 * padding, (max_y - min_y) + 2 * padding, glm::vec3(0.5f, 0.2f, 0.2f), projection, 15.0f);
-
-            renderer.RenderText(*textShader, textSpace, 10.0f, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
-            renderer.RenderText(*textShader, textP, 10.0f, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
-            renderer.RenderText(*textShader, textR, 10.0f, 40.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
-        }
-    }
-    else
-    {
+    default:
         renderer.RenderPlayer(player, *playerShader, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+        break;
+    }
+}
 
-        if (this->State == GAME_ACTIVE || this->State == GAME_PAUSED)
-        {
-            renderer.RenderObstacles(*obstacleShader, pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
-            // Render score
-            renderer.RenderText(*textShader, "Score: " + std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 0.0f), projection, glm::vec3(0.0f, 0.0f, 0.0f));
-        }
+void Game::RenderGameMenu(const std::unique_ptr<Shader>& textShader, glm::mat4 projection)
+{
+    // Title: Flap Circle
+    renderer.RenderTextBox(*textShader, "Flap Circle", (this->Width / 2) - 250.0f, this->Height - 150.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), projection, glm::vec3(0.1f, 0.3f, 1.0f), 15.0f);
 
-        if (this->State == GAME_OVER)
-        {
-            std::string textGameOver = "Game Over";
-            float textGameOver_x = this->Width / 2 - renderer.GetTextSize(textGameOver, 1.5f).x  / 2;
+    // Menu: Iniciar button
+    renderer.RenderTextBox(*textShader, "Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection, glm::vec3(0.1f, 0.75f, 0.3f), 25.0f);
 
-            renderer.RenderText(*textShader, textGameOver, textGameOver_x, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
+    // Info Panel
+    {
+        std::string textSpace = "Space: Jump";
+        std::string textP = "P: Pause";
+        std::string textR = "R: Reset (Game Over)";
 
-            // Info Panel
-            {
-                std::string textScore = "Score: " + std::to_string(this->score);
-                std::string textHighScore = "High Score: " + std::to_string(this->highScore);
+        TextBounds box1 = renderer.GetTextBoundingBox(textSpace, 0.0f, 100.0f, 0.5f);
+        TextBounds box2 = renderer.GetTextBoundingBox(textP, 0.0f, 70.0f, 0.5f);
+        TextBounds box3 = renderer.GetTextBoundingBox(textR, 0.0f, 40.0f, 0.5f);
 
-                float textScore_x = this->Width / 2 - renderer.GetTextSize(textScore, 1.0f).x / 2;
-                float textHighScore_x = this->Width / 2 - renderer.GetTextSize(textHighScore, 1.0f).x / 2;
-                float textScore_y = this->Height / 2;
-                float textHighScore_y = this->Height / 2 - 100.0f;
+        float top = box1.top;
+        float bottom = box3.bottom;
 
-                glm::vec4 box1 = renderer.GetTextBoundingBox(textScore, textScore_x, textScore_y, 1.0f);
-                glm::vec4 box2 = renderer.GetTextBoundingBox(textHighScore, textHighScore_x, textHighScore_y, 1.0f);
+        float width = std::max(box1.width, std::max(box2.width, box3.width));
+        float left = this->Width / 2 - width / 2;
+        float padding = 10.0f;
 
-                float min_x = std::min(textScore_x, textHighScore_x);;
-                float min_y = box2.y;
-                float max_x = std::max(box1.z, box2.z);
-                float max_y = box1.w;
+        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec3(0.5f, 0.2f, 0.2f), projection, 15.0f);
 
-                float padding = 10.0f;
-                renderer.RenderRectangle(min_x - padding, min_y - padding, (max_x - min_x) + 2 * padding, (max_y - min_y) + 2 * padding, glm::vec3(0.5f, 0.7f, 0.2f), projection, 15.0f);
-                renderer.RenderText(*textShader, "Score: " + std::to_string(this->score), min_x, textScore_y, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
-                renderer.RenderText(*textShader, "High Score: " + std::to_string(this->highScore), min_x, textHighScore_y, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
-            }
-        }
+        renderer.RenderText(*textShader, textSpace, left, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderText(*textShader, textP, left, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderText(*textShader, textR, left, 40.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
+    }
+
+}
+
+void Game::RenderGameActive(const std::unique_ptr<Shader>& textShader, glm::mat4 projection)
+{
+    // Render Player
+    renderer.RenderPlayer(player, *playerShader, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+
+    // Render Obstacles
+    renderer.RenderObstacles(*obstacleShader, pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
+
+    // Render score
+    renderer.RenderTextBox(*textShader, "Score: " + std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 0.0f), projection, glm::vec3(0.2f, 0.2f, 0.2f));
+}
+
+void Game::RenderGameOver(const std::unique_ptr<Shader>& textShader, glm::mat4 projection)
+{
+    std::string textGameOver = "Game Over";
+    float textGameOver_x = this->Width / 2 - renderer.GetTextSize(textGameOver, 1.5f).x  / 2;
+
+    renderer.RenderTextBox(*textShader, textGameOver, textGameOver_x, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f), projection, glm::vec3(1.0f, 1.0f, 1.0f));
+
+    // Score Panel
+    {
+        std::string textScore = "Score: " + std::to_string(this->score);
+        std::string textHighScore = "High Score: " + std::to_string(this->highScore);
+
+        float v_center = this->Height / 2;
+
+        TextBounds box1 = renderer.GetTextBoundingBox(textScore, 0, v_center, 1.0f);
+        TextBounds box2 = renderer.GetTextBoundingBox(textHighScore, 0, v_center - 100.0f, 1.0f);
+
+        float bottom = box2.bottom;
+        float top = box1.top;
+
+        float width = std::max(box1.width, box2.width);
+        float left = this->Width / 2 - width / 2;
+        float padding = 10.0f;
+
+        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec3(0.5f, 0.7f, 0.2f), projection, 15.0f);
+
+        renderer.RenderTextBox(*textShader, "Score: " + std::to_string(this->score), left, v_center, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
+        renderer.RenderTextBox(*textShader, "High Score: " + std::to_string(this->highScore), left, v_center - 100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), projection);
     }
 }
 
