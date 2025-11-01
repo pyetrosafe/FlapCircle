@@ -45,11 +45,12 @@ public:
     ~Renderer();
 
     void Init(float pipeWidth, float pipeGap);
-    void RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
-    void RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
-    void RenderText(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color);
-    void RenderTextBox(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
-    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius = 0.0f);
+    void UpdateProjection(unsigned int width, unsigned int height);
+    void RenderPlayer(Player& player, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
+    void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
+    void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
+    void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
+    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius = 0.0f);
     glm::vec2 GetTextSize(std::string text, float scale);
     TextBounds GetTextBoundingBox(std::string text, float x, float y, float scale);
 
@@ -57,8 +58,15 @@ private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
     unsigned int textVAO, textVBO;
     unsigned int rectangleVAO, rectangleVBO;
-    Shader rectangleShader;
     std::map<char, Character> Characters;
+
+    std::unique_ptr<Shader> playerShader;
+    std::unique_ptr<Shader> obstacleShader;
+    std::unique_ptr<Shader> textShader;
+    std::unique_ptr<Shader> rectangleShader;
+
+    glm::mat4 projection;
+
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();
     void setupRectangleRendering();

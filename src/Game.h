@@ -31,9 +31,9 @@ public:
     void ProcessInput(GLFWwindow* window);
     void Update(float deltaTime);
     void Render();
-    void RenderGameMenu(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
-    void RenderGameActive(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
-    void RenderGameOver(const std::unique_ptr<Shader>& textShader, glm::mat4 projection);
+    void RenderGameMenu();
+    void RenderGameActive();
+    void RenderGameOver();
     void Run();
 
     // Callbacks
@@ -50,11 +50,6 @@ private:
     Renderer renderer;
     int score;
     int highScore;
-
-    std::unique_ptr<Shader> playerShader;
-    std::unique_ptr<Shader> obstacleShader;
-    std::unique_ptr<Shader> textShader;
-
     float gravity;
 
     std::vector<glm::vec4> playerColors;

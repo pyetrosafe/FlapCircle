@@ -1,9 +1,8 @@
 #include "Renderer.h"
 #include <iostream>
+#include <glm/gtc/matrix_transform.hpp>
 
-Renderer::Renderer()
-{
-}
+Renderer::Renderer() {}
 
 Renderer::~Renderer()
 {
@@ -23,9 +22,25 @@ Renderer::~Renderer()
 
 void Renderer::Init(float pipeWidth, float pipeGap)
 {
+    // Load shaders
+    try {
+        playerShader = std::make_unique<Shader>("shaders/player.vert", "shaders/player.frag");
+        obstacleShader = std::make_unique<Shader>("shaders/obstacle.vert", "shaders/obstacle.frag");
+        textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
+        rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
+    } catch (const std::exception& e) {
+        std::cerr << "Error initializing shaders in Renderer: " << e.what() << std::endl;
+        // Handle error appropriately
+    }
+
     setupObstacleRendering(pipeWidth, pipeGap);
     setupTextRendering();
     setupRectangleRendering();
+}
+
+void Renderer::UpdateProjection(unsigned int width, unsigned int height)
+{
+    this->projection = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
 }
 
 void Renderer::setupObstacleRendering(float pipeWidth, float pipeGap)
@@ -147,7 +162,6 @@ void Renderer::setupRectangleRendering()
 {
     std::cout << "Setting up rectangle rendering..." << std::flush << std::endl;
 
-    this->rectangleShader = Shader("shaders/text_background.vert", "shaders/text_background.frag");
     glGenVertexArrays(1, &this->rectangleVAO);
     glGenBuffers(1, &this->rectangleVBO);
     glBindVertexArray(this->rectangleVAO);
@@ -160,21 +174,19 @@ void Renderer::setupRectangleRendering()
     std::cout << "Rectangle rendering setup complete." << std::flush << std::endl;
 }
 
-void Renderer::RenderPlayer(Player& player, Shader& playerShader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver)
+void Renderer::RenderPlayer(Player& player, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver)
 {
-    player.Render(playerShader, color, gameOverColor, score, numColors, isGameOver);
+    player.Render(*playerShader, color, gameOverColor, score, numColors, isGameOver);
 }
 
-/**
-    Character ch
- */
-void Renderer::RenderText(Shader& shader, std::string text, float x, float y, float scale, glm::vec3 color)
+void Renderer::RenderText(std::string text, float x, float y, float scale, glm::vec3 color)
 {
     // Render text
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    shader.use();
-    glUniform3f(glGetUniformLocation(shader.ID, "textColor"), color.x, color.y, color.z);
+    this->textShader->use();
+    this->textShader->setMat4("projection", this->projection);
+    this->textShader->setVec3("textColor", color);
     glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(textVAO);
 
@@ -208,7 +220,7 @@ void Renderer::RenderText(Shader& shader, std::string text, float x, float y, fl
     glDisable(GL_BLEND);
 }
 
-void Renderer::RenderTextBox(Shader& textShader, std::string text, float x, float y, float scale, glm::vec3 color, glm::mat4 projection, std::optional<glm::vec3> backgroundColor, float cornerRadius)
+void Renderer::RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor, float cornerRadius)
 {
     // Render background
     if (backgroundColor.has_value()) {
@@ -223,26 +235,23 @@ void Renderer::RenderTextBox(Shader& textShader, std::string text, float x, floa
         float bg_y = box.bottom - padding_y;
         float bg_w = box.width + 2 * padding_x;
         float bg_h = box.height + 2 * padding_y;
-
-        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), projection, cornerRadius);
+        RenderRectangle(bg_x, bg_y, bg_w, bg_h, backgroundColor.value(), cornerRadius);
     }
-
-    RenderText(textShader, text, x, y, scale, color);
+    RenderText(text, x, y, scale, color);
 }
 
-void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, glm::mat4 projection, float cornerRadius)
+void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius)
 {
-    this->rectangleShader.use();
-    this->rectangleShader.setMat4("projection", projection);
-    this->rectangleShader.setVec3("color", color);
-    this->rectangleShader.setFloat("cornerRadius", cornerRadius);
-    this->rectangleShader.setVec2("rectSize", glm::vec2(width, height));
+    this->rectangleShader->use();
+    this->rectangleShader->setMat4("projection", this->projection);
+    this->rectangleShader->setVec3("color", color);
+    this->rectangleShader->setFloat("cornerRadius", cornerRadius);
+    this->rectangleShader->setVec2("rectSize", glm::vec2(width, height));
 
     float vertices[6][4] = {
         { x,      y + height, 0.0f, 0.0f },
         { x,      y,        0.0f, 1.0f },
         { x + width, y,        1.0f, 1.0f },
-
         { x,      y + height, 0.0f, 0.0f },
         { x + width, y,        1.0f, 1.0f },
         { x + width, y + height, 1.0f, 0.0f }
@@ -299,9 +308,9 @@ TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, floa
     return {x, y_min, x_max, y_max, width, height};
 }
 
-void Renderer::RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)
+void Renderer::RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)
 {
-    obstacleShader.use();
+    this->obstacleShader->use();
     glBindVertexArray(this->obstacleVAO);
 
     for(const auto& pipe : pipes) {
@@ -309,14 +318,14 @@ void Renderer::RenderObstacles(Shader& obstacleShader, const std::vector<Pipe>& 
         glm::mat4 bottomObstacleModel = glm::mat4(1.0f);
         bottomObstacleModel = glm::translate(bottomObstacleModel, glm::vec3(pipe.x_position, -1.0f + bottomPipeHeight / 2.0f, 0.0f));
         bottomObstacleModel = glm::scale(bottomObstacleModel, glm::vec3(1.0f, bottomPipeHeight, 1.0f));
-        obstacleShader.setMat4("model", bottomObstacleModel);
+        this->obstacleShader->setMat4("model", bottomObstacleModel);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         float topPipeHeight = 1.0f - (pipe.gap_y_position + pipeGap / 2);
         glm::mat4 topObstacleModel = glm::mat4(1.0f);
         topObstacleModel = glm::translate(topObstacleModel, glm::vec3(pipe.x_position, 1.0f - topPipeHeight / 2.0f, 0.0f));
         topObstacleModel = glm::scale(topObstacleModel, glm::vec3(1.0f, topPipeHeight, 1.0f));
-        obstacleShader.setMat4("model", topObstacleModel);
+        this->obstacleShader->setMat4("model", topObstacleModel);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     }
 
