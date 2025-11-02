@@ -2,10 +2,12 @@
 #include <GL/glew.h>
 #include <cmath>
 #include <iostream>
+#include <algorithm>
+#include <glm/gtc/matrix_transform.hpp>
 
 Player::Player(glm::vec2 pos, float radius, float jumpForce, float gravity)
     : Position(pos), Radius(radius), JumpForce(jumpForce), Gravity(gravity), Velocity(0.0f, 0.0f),
-      currentFrame(0), animationTimer(0.0f), animationFrameIndex(0)
+      currentFrame(0), animationTimer(0.0f), animationFrameIndex(0), rotation(0.0f), timeSinceLastJump(0.0f)
 {
     animationSequence = {0, 1, 0, 2}; // mid, down, mid, up
 }
@@ -77,21 +79,56 @@ void Player::Update(float deltaTime)
     Velocity.y += Gravity * deltaTime;
     Position.y += Velocity.y * deltaTime;
     updateAnimation(deltaTime);
+
+    // Rotation logic
+    timeSinceLastJump += deltaTime;
+
+    const float maxUpwardRotation = 15.0f; // degrees (positive is counter-clockwise)
+    const float maxDownwardRotation = -60.0f; // degrees (negative is clockwise)
+    const float rotationInterpolationSpeed = 10.0f;
+
+    float targetRotation = 0.0f;
+
+    if (Velocity.y > 0) { // Moving upwards
+        // Rotate up to -15 degrees based on upward velocity
+        float upwardFactor = std::min(Velocity.y / JumpForce, 1.0f);
+        targetRotation = upwardFactor * maxUpwardRotation;
+    } else { // Falling
+        if (timeSinceLastJump <= 1.0f) {
+            // Return to 0 rotation over the first second of falling
+            targetRotation = 0.0f;
+        } else {
+            // After 1s, start nose-diving
+            float diveTime = timeSinceLastJump - 1.0f;
+            // The dive rotation happens over 2 seconds
+            float diveFactor = std::min(diveTime / 2.0f, 1.0f);
+            targetRotation = diveFactor * maxDownwardRotation;
+        }
+    }
+
+    // Smoothly interpolate to the target rotation
+    rotation += (targetRotation - rotation) * rotationInterpolationSpeed * deltaTime;
 }
 
 void Player::Render(Shader& shader, bool isGameOver)
 {
     shader.use();
-    glm::mat4 model = glm::mat4(1.0f);
+
+    // Build transformation matrices separately for clarity and correctness
+    glm::mat4 translationMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(Position, 0.0f));
+    glm::mat4 rotationMatrix = glm::rotate(glm::mat4(1.0f), glm::radians(rotation), glm::vec3(0.0f, 0.0f, 1.0f));
+
+    glm::mat4 scaleMatrix = glm::mat4(1.0f);
     if (isGameOver) {
-        model = glm::scale(model, glm::vec3(1.5f, 1.5f, 1.0f));
+        scaleMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(1.5f, 1.5f, 1.0f));
     }
 
-    model = glm::translate(model, glm::vec3(Position, 0.0f));
+    // Combine matrices in T * R * S order
+    glm::mat4 model = translationMatrix * rotationMatrix * scaleMatrix;
+
     shader.setMat4("model", model);
 
     glBindVertexArray(this->VAO);
-    // glDrawArrays(GL_TRIANGLE_FAN, 0, numSegments + 1);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
 }
@@ -99,12 +136,15 @@ void Player::Render(Shader& shader, bool isGameOver)
 void Player::Jump()
 {
     Velocity.y = JumpForce;
+    timeSinceLastJump = 0.0f;
 }
 
 void Player::Reset(glm::vec2 pos)
 {
     Position = pos;
     Velocity = glm::vec2(0.0f, 0.0f);
+    rotation = 0.0f;
+    timeSinceLastJump = 0.0f;
 }
 
 bool Player::CheckCollisionWithBounds()

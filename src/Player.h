@@ -15,6 +15,8 @@ public:
     float Radius;
     float JumpForce;
     float Gravity;
+    float rotation; // Rotation in degrees
+    float timeSinceLastJump;
 
     Player(glm::vec2 pos, float radius, float jumpForce, float gravity);
     ~Player();
