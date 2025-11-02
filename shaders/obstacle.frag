@@ -1,7 +1,16 @@
 #version 330 core
 out vec4 FragColor;
 
+in vec2 TexCoord;
+
+uniform sampler2D image;
+uniform bool flipTexture;
+
 void main()
-{
-    FragColor = vec4(0.0, 1.0, 0.0, 1.0); // Green color
+{    
+    vec2 flippedTexCoord = TexCoord;
+    if (flipTexture) {
+        flippedTexCoord.y = 1.0 - TexCoord.y;
+    }
+    FragColor = texture(image, flippedTexCoord);
 }
