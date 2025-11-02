@@ -11,9 +11,12 @@ Renderer::Renderer() {}
 
 Renderer::~Renderer()
 {
-    glDeleteVertexArrays(1, &this->obstacleVAO);
-    glDeleteBuffers(1, &this->obstacleVBO);
-    glDeleteBuffers(1, &this->obstacleEBO);
+    glDeleteVertexArrays(1, &this->pipeBodyVAO);
+    glDeleteBuffers(1, &this->pipeBodyVBO);
+    glDeleteBuffers(1, &this->pipeBodyEBO);
+    glDeleteVertexArrays(1, &this->pipeHeadVAO);
+    glDeleteBuffers(1, &this->pipeHeadVBO);
+    glDeleteBuffers(1, &this->pipeHeadEBO);
     glDeleteVertexArrays(1, &this->textVAO);
     glDeleteBuffers(1, &this->textVBO);
     glDeleteVertexArrays(1, &this->rectangleVAO);
@@ -38,16 +41,20 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
         rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
         debugShader = std::make_unique<Shader>("shaders/debug.vert", "shaders/debug.frag");
-        LoadTexture("sprites/yellowbird-midflap.png", true, "player_mid");
-        LoadTexture("sprites/yellowbird-downflap.png", true, "player_down");
-        LoadTexture("sprites/yellowbird-upflap.png", true, "player_up");
-        LoadTexture("sprites/pipe-green.png", true, "pipe");
+        LoadTexture("sprites/yellowbird-midflap-hd.png", true, "player_mid");
+        LoadTexture("sprites/yellowbird-downflap-hd.png", true, "player_down");
+        LoadTexture("sprites/yellowbird-upflap-hd.png", true, "player_up");
+        LoadTexture("sprites/pipe-green-head.png", true, "pipe_head");
+        LoadTexture("sprites/pipe-green-body.png", true, "pipe_body");
+        this->GetTexture("pipe_body").SetFilters(GL_NEAREST, GL_NEAREST);
+        this->GetTexture("pipe_body").SetWrap(GL_REPEAT, GL_CLAMP_TO_EDGE);
     } catch (const std::exception& e) {
         std::cerr << "Error initializing shaders in Renderer: " << e.what() << std::endl;
         // Handle error appropriately
     }
 
-    setupObstacleRendering(pipeWidth, pipeGap);
+    setupPipeBodyRendering(pipeWidth);
+    setupPipeHeadRendering(pipeWidth);
     setupTextRendering();
     setupRectangleRendering();
     setupCircleRendering();
@@ -59,27 +66,31 @@ void Renderer::UpdateProjection(unsigned int width, unsigned int height)
     this->projection_ui = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
     this->projection_world = glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f);
 }
-void Renderer::setupObstacleRendering(float pipeWidth, float pipeGap)
+void Renderer::setupPipeBodyRendering(float pipeWidth)
 {
-    std::cout << "Setting up obstacle rendering..." << std::flush << std::endl;
-    float rectangleVertices[] = {
-        // positions         // texture coords
-         pipeWidth / 2,  0.5f,  1.0f, 1.0f, // Top Right
-         pipeWidth / 2, -0.5f,  1.0f, 0.0f, // Bottom Right
-        -pipeWidth / 2, -0.5f,  0.0f, 0.0f, // Bottom Left
-        -pipeWidth / 2,  0.5f,  0.0f, 1.0f  // Top Left
-    };
-    unsigned int rectangleIndices[] = { 0, 1, 3, 1, 2, 3 };
+    std::cout << "Setting up pipe body rendering..." << std::flush << std::endl;
 
-    glGenVertexArrays(1, &this->obstacleVAO);
-    glGenBuffers(1, &this->obstacleVBO);
-    glGenBuffers(1, &this->obstacleEBO);
-    glBindVertexArray(this->obstacleVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, this->obstacleVBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(rectangleVertices), rectangleVertices, GL_STATIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->obstacleEBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(rectangleIndices), rectangleIndices, GL_STATIC_DRAW);
-    
+    // Set body width to be proportionally smaller than the head (48px vs 52px)
+    float bodyWidth = pipeWidth * (48.0f / 52.0f);
+
+    float bodyVertices[] = {
+        // positions      // texture coords
+         bodyWidth / 2,  1.0f,  1.0f, 1.0f, // Top Right
+         bodyWidth / 2,  0.0f,  1.0f, 0.0f, // Bottom Right
+        -bodyWidth / 2,  0.0f,  0.0f, 0.0f, // Bottom Left
+        -bodyWidth / 2,  1.0f,  0.0f, 1.0f  // Top Left
+    };
+    unsigned int bodyIndices[] = { 0, 1, 3, 1, 2, 3 };
+
+    glGenVertexArrays(1, &this->pipeBodyVAO);
+    glGenBuffers(1, &this->pipeBodyVBO);
+    glGenBuffers(1, &this->pipeBodyEBO);
+    glBindVertexArray(this->pipeBodyVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->pipeBodyVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(bodyVertices), bodyVertices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->pipeBodyEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(bodyIndices), bodyIndices, GL_STATIC_DRAW);
+
     // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
@@ -88,7 +99,40 @@ void Renderer::setupObstacleRendering(float pipeWidth, float pipeGap)
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);
-    std::cout << "Obstacle rendering setup complete." << std::flush << std::endl;
+    std::cout << "Pipe body rendering setup complete." << std::flush << std::endl;
+}
+
+void Renderer::setupPipeHeadRendering(float pipeWidth)
+{
+    std::cout << "Setting up pipe head rendering..." << std::flush << std::endl;
+    // aspect ratio 52/25
+    float pipeHeadHeight = pipeWidth / (52.0f / 25.0f);
+
+    float headVertices[] = {
+        // positions         // texture coords
+         pipeWidth / 2,  pipeHeadHeight/2,  1.0f, 1.0f,
+         pipeWidth / 2, -pipeHeadHeight/2,  1.0f, 0.0f,
+        -pipeWidth / 2, -pipeHeadHeight/2,  0.0f, 0.0f,
+        -pipeWidth / 2,  pipeHeadHeight/2,  0.0f, 1.0f
+    };
+    unsigned int headIndices[] = { 0, 1, 3, 1, 2, 3 };
+
+    glGenVertexArrays(1, &this->pipeHeadVAO);
+    glGenBuffers(1, &this->pipeHeadVBO);
+    glGenBuffers(1, &this->pipeHeadEBO);
+    glBindVertexArray(this->pipeHeadVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->pipeHeadVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(headVertices), headVertices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->pipeHeadEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(headIndices), headIndices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    glBindVertexArray(0);
+    std::cout << "Pipe head rendering setup complete." << std::flush << std::endl;
 }
 
 void Renderer::setupTextRendering()
@@ -344,34 +388,81 @@ TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, floa
 
 void Renderer::RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)
 {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     this->obstacleShader->use();
     this->obstacleShader->setMat4("projection", this->projection_world);
     this->obstacleShader->setInt("image", 0);
 
     glActiveTexture(GL_TEXTURE0);
-    this->GetTexture("pipe").Bind();
 
-    glBindVertexArray(this->obstacleVAO);
+    // aspect ratio 52/25
+    const float pipeHeadHeight = pipeWidth / (52.0f / 25.0f);
 
     for(const auto& pipe : pipes) {
-        float bottomPipeHeight = (pipe.gap_y_position - pipeGap / 2) + 1.0f;
-        glm::mat4 bottomObstacleModel = glm::mat4(1.0f);
-        bottomObstacleModel = glm::translate(bottomObstacleModel, glm::vec3(pipe.x_position, -1.0f + bottomPipeHeight / 2.0f, 0.0f));
-        bottomObstacleModel = glm::scale(bottomObstacleModel, glm::vec3(1.0f, bottomPipeHeight, 1.0f));
-        this->obstacleShader->setMat4("model", bottomObstacleModel);
+        // --- Bottom Pipe ---
+        float bottomPipeTotalHeight = (pipe.gap_y_position - pipeGap / 2) + 1.0f;
+
+        // 1. Render Bottom Pipe Body
+        if (bottomPipeTotalHeight > pipeHeadHeight) {
+            this->GetTexture("pipe_body").Bind();
+            glBindVertexArray(this->pipeBodyVAO);
+
+            float bottomPipeBodyHeight = bottomPipeTotalHeight - pipeHeadHeight;
+            glm::mat4 bottomBodyModel = glm::mat4(1.0f);
+            bottomBodyModel = glm::translate(bottomBodyModel, glm::vec3(pipe.x_position, -1.0f, 0.0f));
+            bottomBodyModel = glm::scale(bottomBodyModel, glm::vec3(1.0f, bottomPipeBodyHeight, 1.0f));
+            this->obstacleShader->setMat4("model", bottomBodyModel);
+            this->obstacleShader->setBool("flipTexture", false);
+
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        }
+
+        // 2. Render Bottom Pipe Head
+        this->GetTexture("pipe_head").Bind();
+        glBindVertexArray(this->pipeHeadVAO);
+
+        glm::mat4 bottomHeadModel = glm::mat4(1.0f);
+        float bottomHeadY = -1.0f + bottomPipeTotalHeight - pipeHeadHeight / 2.0f;
+        bottomHeadModel = glm::translate(bottomHeadModel, glm::vec3(pipe.x_position, bottomHeadY, 0.0f));
+        this->obstacleShader->setMat4("model", bottomHeadModel);
         this->obstacleShader->setBool("flipTexture", false);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
-        float topPipeHeight = 1.0f - (pipe.gap_y_position + pipeGap / 2);
-        glm::mat4 topObstacleModel = glm::mat4(1.0f);
-        topObstacleModel = glm::translate(topObstacleModel, glm::vec3(pipe.x_position, 1.0f - topPipeHeight / 2.0f, 0.0f));
-        topObstacleModel = glm::scale(topObstacleModel, glm::vec3(1.0f, topPipeHeight, 1.0f));
-        this->obstacleShader->setMat4("model", topObstacleModel);
-        this->obstacleShader->setBool("flipTexture", true);
+
+        // --- Top Pipe ---
+        float topPipeTotalHeight = 1.0f - (pipe.gap_y_position + pipeGap / 2);
+
+        // 1. Render Top Pipe Body
+        if (topPipeTotalHeight > pipeHeadHeight) {
+            this->GetTexture("pipe_body").Bind();
+            glBindVertexArray(this->pipeBodyVAO);
+
+            float topPipeBodyHeight = topPipeTotalHeight - pipeHeadHeight;
+            glm::mat4 topBodyModel = glm::mat4(1.0f);
+            topBodyModel = glm::translate(topBodyModel, glm::vec3(pipe.x_position, 1.0f - topPipeBodyHeight, 0.0f));
+            topBodyModel = glm::scale(topBodyModel, glm::vec3(1.0f, topPipeBodyHeight, 1.0f));
+            this->obstacleShader->setMat4("model", topBodyModel);
+            this->obstacleShader->setBool("flipTexture", false); // Body texture is not flipped
+
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        }
+
+        // 2. Render Top Pipe Head
+        this->GetTexture("pipe_head").Bind();
+        glBindVertexArray(this->pipeHeadVAO);
+
+        glm::mat4 topHeadModel = glm::mat4(1.0f);
+        float topHeadY = 1.0f - topPipeTotalHeight + pipeHeadHeight / 2.0f;
+        topHeadModel = glm::translate(topHeadModel, glm::vec3(pipe.x_position, topHeadY, 0.0f));
+        this->obstacleShader->setMat4("model", topHeadModel);
+        this->obstacleShader->setBool("flipTexture", true); // Flip the head
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     }
 
     glBindVertexArray(0);
+    glDisable(GL_BLEND);
 }
 
 void Renderer::LoadTexture(const char* file, bool alpha, std::string name)

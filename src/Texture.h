@@ -28,6 +28,12 @@ public:
 
     // Ativa a textura para uso
     void Bind() const;
+
+    // Define os filtros de magnificação e minificação da textura
+    void SetFilters(unsigned int minFilter, unsigned int maxFilter);
+
+    // Define os modos de wrap da textura
+    void SetWrap(unsigned int s, unsigned int t);
 };
 
 #endif

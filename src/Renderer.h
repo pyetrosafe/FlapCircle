@@ -63,7 +63,8 @@ public:
     Texture2D& GetTexture(std::string name);
 
 private:
-    unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
+    unsigned int pipeBodyVBO, pipeBodyVAO, pipeBodyEBO;
+    unsigned int pipeHeadVBO, pipeHeadVAO, pipeHeadEBO;
     unsigned int textVAO, textVBO;
     unsigned int rectangleVAO, rectangleVBO;
     unsigned int circleVAO, circleVBO;
@@ -83,7 +84,8 @@ private:
 
 
 
-    void setupObstacleRendering(float pipeWidth, float pipeGap);
+    void setupPipeBodyRendering(float pipeWidth);
+    void setupPipeHeadRendering(float pipeWidth);
     void setupTextRendering();
     void setupRectangleRendering();
     void setupCircleRendering();
