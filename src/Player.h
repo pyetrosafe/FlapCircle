@@ -18,14 +18,14 @@ public:
     ~Player();
 
     void Update(float deltaTime);
-    void Render(Shader& shader, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
+    void Render(Shader& shader, bool isGameOver);
     void Jump();
     void Reset(glm::vec2 pos);
     bool CheckCollisionWithBounds();
     void SetupRenderData();
 
 private:
-    unsigned int VAO, VBO;
+    unsigned int VAO, VBO, EBO;
     int numSegments;
     void initRenderData();
 };

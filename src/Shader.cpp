@@ -63,6 +63,11 @@ void Shader::setVec2(const std::string& name, const glm::vec2& value) const
     glUniform2fv(glGetUniformLocation(ID, name.c_str()), 1, &value[0]);
 }
 
+void Shader::setInt(const std::string& name, int value) const
+{
+    glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
+}
+
 std::string Shader::readShaderFile(const std::string& filePath)
 {
     std::ifstream shaderFile(filePath);

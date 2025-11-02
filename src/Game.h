@@ -52,9 +52,6 @@ private:
     int highScore;
     float gravity;
 
-    std::vector<glm::vec4> playerColors;
-    glm::vec4 gameOverColor;
-
     void initOpenGL();
     void initGameObjects();
     void resetGame();

@@ -4,6 +4,7 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include "Shader.h"
+#include "Texture.h"
 #include "Player.h"
 #include "PipeManager.h"
 
@@ -46,7 +47,7 @@ public:
 
     void Init(float pipeWidth, float pipeGap);
     void UpdateProjection(unsigned int width, unsigned int height);
-    void RenderPlayer(Player& player, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver);
+    void RenderPlayer(Player& player, bool isGameOver);
     void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
     void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
@@ -54,18 +55,27 @@ public:
     glm::vec2 GetTextSize(std::string text, float scale);
     TextBounds GetTextBoundingBox(std::string text, float x, float y, float scale);
 
+    // Resource management
+    void LoadTexture(const char* file, bool alpha, std::string name);
+    Texture2D& GetTexture(std::string name);
+
 private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
     unsigned int textVAO, textVBO;
     unsigned int rectangleVAO, rectangleVBO;
     std::map<char, Character> Characters;
+    std::map<std::string, Texture2D> Textures;
+
 
     std::unique_ptr<Shader> playerShader;
     std::unique_ptr<Shader> obstacleShader;
     std::unique_ptr<Shader> textShader;
     std::unique_ptr<Shader> rectangleShader;
 
-    glm::mat4 projection;
+    glm::mat4 projection_world;
+    glm::mat4 projection_ui;
+
+
 
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();

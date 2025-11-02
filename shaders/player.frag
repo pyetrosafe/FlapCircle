@@ -1,9 +1,14 @@
 #version 330 core
 out vec4 FragColor;
 
-uniform vec4 ourColor;
+in vec2 TexCoords;
+
+uniform sampler2D image;
 
 void main()
 {
-    FragColor = ourColor;
+    vec4 texColor = texture(image, TexCoords);
+    if(texColor.a < 0.1)
+        discard;
+    FragColor = texColor;
 }

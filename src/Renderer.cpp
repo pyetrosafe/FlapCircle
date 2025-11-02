@@ -1,4 +1,7 @@
 #include "Renderer.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
 #include <iostream>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -28,6 +31,7 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         obstacleShader = std::make_unique<Shader>("shaders/obstacle.vert", "shaders/obstacle.frag");
         textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
         rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
+        LoadTexture("sprites/yellowbird-midflap.png", true, "player_mid");
     } catch (const std::exception& e) {
         std::cerr << "Error initializing shaders in Renderer: " << e.what() << std::endl;
         // Handle error appropriately
@@ -40,9 +44,9 @@ void Renderer::Init(float pipeWidth, float pipeGap)
 
 void Renderer::UpdateProjection(unsigned int width, unsigned int height)
 {
-    this->projection = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
+    this->projection_ui = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
+    this->projection_world = glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f);
 }
-
 void Renderer::setupObstacleRendering(float pipeWidth, float pipeGap)
 {
     std::cout << "Setting up obstacle rendering..." << std::flush << std::endl;
@@ -174,9 +178,21 @@ void Renderer::setupRectangleRendering()
     std::cout << "Rectangle rendering setup complete." << std::flush << std::endl;
 }
 
-void Renderer::RenderPlayer(Player& player, const glm::vec4& color, const glm::vec4& gameOverColor, int score, int numColors, bool isGameOver)
+void Renderer::RenderPlayer(Player& player, bool isGameOver)
 {
-    player.Render(*playerShader, color, gameOverColor, score, numColors, isGameOver);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    this->playerShader->use();
+    this->playerShader->setMat4("projection", this->projection_world);
+    this->playerShader->setInt("image", 0);
+
+    glActiveTexture(GL_TEXTURE0);
+    this->GetTexture("player_mid").Bind();
+
+    player.Render(*this->playerShader, isGameOver);
+
+    glDisable(GL_BLEND);
 }
 
 void Renderer::RenderText(std::string text, float x, float y, float scale, glm::vec3 color)
@@ -185,7 +201,7 @@ void Renderer::RenderText(std::string text, float x, float y, float scale, glm::
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     this->textShader->use();
-    this->textShader->setMat4("projection", this->projection);
+    this->textShader->setMat4("projection", this->projection_ui);
     this->textShader->setVec3("textColor", color);
     glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(textVAO);
@@ -243,7 +259,7 @@ void Renderer::RenderTextBox(std::string text, float x, float y, float scale, gl
 void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius)
 {
     this->rectangleShader->use();
-    this->rectangleShader->setMat4("projection", this->projection);
+    this->rectangleShader->setMat4("projection", this->projection_ui);
     this->rectangleShader->setVec3("color", color);
     this->rectangleShader->setFloat("cornerRadius", cornerRadius);
     this->rectangleShader->setVec2("rectSize", glm::vec2(width, height));
@@ -311,6 +327,7 @@ TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, floa
 void Renderer::RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap)
 {
     this->obstacleShader->use();
+    this->obstacleShader->setMat4("projection", this->projection_world);
     glBindVertexArray(this->obstacleVAO);
 
     for(const auto& pipe : pipes) {
@@ -330,4 +347,15 @@ void Renderer::RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, 
     }
 
     glBindVertexArray(0);
+}
+
+void Renderer::LoadTexture(const char* file, bool alpha, std::string name)
+{
+    Texture2D texture(file, alpha);
+    this->Textures.insert(std::make_pair(name, texture));
+}
+
+Texture2D& Renderer::GetTexture(std::string name)
+{
+    return this->Textures.at(name);
 }

@@ -18,12 +18,6 @@ Game::Game(unsigned int width, unsigned int height)
       renderer(),
       gravity(-0.8f) // Default gravity
 {
-    // Player colors
-    playerColors.push_back(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f)); // White
-    playerColors.push_back(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f)); // Red
-    playerColors.push_back(glm::vec4(0.0f, 0.0f, 1.0f, 1.0f)); // Blue
-    playerColors.push_back(glm::vec4(1.0f, 1.0f, 0.0f, 1.0f)); // Yellow
-    gameOverColor = glm::vec4(1.0f, 0.84f, 0.0f, 1.0f); // Gold
 }
 
 // Destructor
@@ -185,7 +179,7 @@ void Game::Render()
         break;
 
     default:
-        renderer.RenderPlayer(player, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+        renderer.RenderPlayer(player, this->State == GAME_OVER);
         break;
     }
 }
@@ -227,7 +221,7 @@ void Game::RenderGameMenu()
 void Game::RenderGameActive()
 {
     // Render Player
-    renderer.RenderPlayer(player, playerColors[this->score % playerColors.size()], gameOverColor, this->score, playerColors.size(), this->State == GAME_OVER);
+    renderer.RenderPlayer(player, this->State == GAME_OVER);
 
     // Render Obstacles
     renderer.RenderObstacles(pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
