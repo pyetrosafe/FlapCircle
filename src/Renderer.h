@@ -48,6 +48,8 @@ public:
     void Init(float pipeWidth, float pipeGap);
     void UpdateProjection(unsigned int width, unsigned int height);
     void RenderPlayer(Player& player, bool isGameOver);
+    void RenderPlayerCollisionShape(Player& player);
+    void RenderPlayerRenderShape(Player& player);
     void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
     void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
@@ -63,6 +65,8 @@ private:
     unsigned int obstacleVBO, obstacleVAO, obstacleEBO;
     unsigned int textVAO, textVBO;
     unsigned int rectangleVAO, rectangleVBO;
+    unsigned int circleVAO, circleVBO;
+    unsigned int quadOutlineVAO, quadOutlineVBO;
     std::map<char, Character> Characters;
     std::map<std::string, Texture2D> Textures;
 
@@ -71,6 +75,7 @@ private:
     std::unique_ptr<Shader> obstacleShader;
     std::unique_ptr<Shader> textShader;
     std::unique_ptr<Shader> rectangleShader;
+    std::unique_ptr<Shader> debugShader;
 
     glm::mat4 projection_world;
     glm::mat4 projection_ui;
@@ -80,6 +85,8 @@ private:
     void setupObstacleRendering(float pipeWidth, float pipeGap);
     void setupTextRendering();
     void setupRectangleRendering();
+    void setupCircleRendering();
+    void setupQuadOutlineRendering();
 };
 
 #endif

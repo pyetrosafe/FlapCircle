@@ -229,6 +229,8 @@ void Game::RenderGameActive()
 {
     // Render Player
     renderer.RenderPlayer(player, this->State == GAME_OVER);
+    renderer.RenderPlayerCollisionShape(player);
+    renderer.RenderPlayerRenderShape(player);
 
     // Render Obstacles
     renderer.RenderObstacles(pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());

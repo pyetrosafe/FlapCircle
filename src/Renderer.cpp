@@ -4,6 +4,8 @@
 #include "stb_image.h"
 #include <iostream>
 #include <glm/gtc/matrix_transform.hpp>
+#include <vector>
+#include <cmath>
 
 Renderer::Renderer() {}
 
@@ -16,6 +18,10 @@ Renderer::~Renderer()
     glDeleteBuffers(1, &this->textVBO);
     glDeleteVertexArrays(1, &this->rectangleVAO);
     glDeleteBuffers(1, &this->rectangleVBO);
+    glDeleteVertexArrays(1, &this->circleVAO);
+    glDeleteBuffers(1, &this->circleVBO);
+    glDeleteVertexArrays(1, &this->quadOutlineVAO);
+    glDeleteBuffers(1, &this->quadOutlineVBO);
     // Delete character textures
     for (auto const& [key, val] : this->Characters)
     {
@@ -31,6 +37,7 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         obstacleShader = std::make_unique<Shader>("shaders/obstacle.vert", "shaders/obstacle.frag");
         textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
         rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
+        debugShader = std::make_unique<Shader>("shaders/debug.vert", "shaders/debug.frag");
         LoadTexture("sprites/yellowbird-midflap.png", true, "player_mid");
         LoadTexture("sprites/yellowbird-downflap.png", true, "player_down");
         LoadTexture("sprites/yellowbird-upflap.png", true, "player_up");
@@ -42,6 +49,8 @@ void Renderer::Init(float pipeWidth, float pipeGap)
     setupObstacleRendering(pipeWidth, pipeGap);
     setupTextRendering();
     setupRectangleRendering();
+    setupCircleRendering();
+    setupQuadOutlineRendering();
 }
 
 void Renderer::UpdateProjection(unsigned int width, unsigned int height)
@@ -355,6 +364,86 @@ void Renderer::LoadTexture(const char* file, bool alpha, std::string name)
 {
     Texture2D texture(file, alpha);
     this->Textures.insert(std::make_pair(name, texture));
+}
+
+void Renderer::RenderPlayerCollisionShape(Player& player)
+{
+    this->debugShader->use();
+    this->debugShader->setMat4("projection", this->projection_world);
+    this->debugShader->setVec3("color", glm::vec3(1.0f, 0.0f, 0.0f)); // Red color for the circle
+
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(player.Position, 0.0f));
+    model = glm::scale(model, glm::vec3(player.Radius, player.Radius, 1.0f));
+    this->debugShader->setMat4("model", model);
+
+    glBindVertexArray(this->circleVAO);
+    glDrawArrays(GL_LINE_LOOP, 0, 50);
+    glBindVertexArray(0);
+}
+
+void Renderer::setupCircleRendering()
+{
+    int numSegments = 50;
+    std::vector<float> circleVertices;
+    for (int i = 0; i < numSegments; i++) {
+        float angle = i * 2.0f * 3.1415926f / numSegments;
+        circleVertices.push_back(cos(angle));
+        circleVertices.push_back(sin(angle));
+    }
+
+    glGenVertexArrays(1, &this->circleVAO);
+    glGenBuffers(1, &this->circleVBO);
+
+    glBindVertexArray(this->circleVAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, this->circleVBO);
+    glBufferData(GL_ARRAY_BUFFER, circleVertices.size() * sizeof(float), circleVertices.data(), GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindVertexArray(0);
+}
+
+void Renderer::RenderPlayerRenderShape(Player& player)
+{
+    this->debugShader->use();
+    this->debugShader->setMat4("projection", this->projection_world);
+    this->debugShader->setVec3("color", glm::vec3(0.0f, 1.0f, 0.0f)); // Green color for the quad
+
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(player.Position, 0.0f));
+    model = glm::scale(model, glm::vec3(player.Radius, player.Radius, 1.0f));
+    this->debugShader->setMat4("model", model);
+
+    glBindVertexArray(this->quadOutlineVAO);
+    glDrawArrays(GL_LINE_LOOP, 0, 4);
+    glBindVertexArray(0);
+}
+
+void Renderer::setupQuadOutlineRendering()
+{
+    float vertices[] = {
+        // positions
+         1.0f,  1.0f, // top right
+         1.0f, -1.0f, // bottom right
+        -1.0f, -1.0f, // bottom left
+        -1.0f,  1.0f  // top left
+    };
+
+    glGenVertexArrays(1, &this->quadOutlineVAO);
+    glGenBuffers(1, &this->quadOutlineVBO);
+
+    glBindVertexArray(this->quadOutlineVAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, this->quadOutlineVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindVertexArray(0);
 }
 
 Texture2D& Renderer::GetTexture(std::string name)
