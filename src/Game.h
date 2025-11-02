@@ -47,7 +47,11 @@ private:
 
     Player player;
     PipeManager pipeManager;
+
+    public:
     Renderer renderer;
+
+    private:
     int score;
     int highScore;
     float gravity;

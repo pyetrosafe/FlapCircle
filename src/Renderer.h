@@ -42,6 +42,7 @@ struct TextBounds {
 
 class Renderer {
 public:
+    bool m_RenderDebug = false;
     Renderer();
     ~Renderer();
 

@@ -368,6 +368,8 @@ void Renderer::LoadTexture(const char* file, bool alpha, std::string name)
 
 void Renderer::RenderPlayerCollisionShape(Player& player)
 {
+    if (!m_RenderDebug) return;
+
     this->debugShader->use();
     this->debugShader->setMat4("projection", this->projection_world);
     this->debugShader->setVec3("color", glm::vec3(1.0f, 0.0f, 0.0f)); // Red color for the circle
@@ -408,6 +410,8 @@ void Renderer::setupCircleRendering()
 
 void Renderer::RenderPlayerRenderShape(Player& player)
 {
+    if (!m_RenderDebug) return;
+
     this->debugShader->use();
     this->debugShader->setMat4("projection", this->projection_world);
     this->debugShader->setVec3("color", glm::vec3(0.0f, 1.0f, 0.0f)); // Green color for the quad
