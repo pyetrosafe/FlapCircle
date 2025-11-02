@@ -32,6 +32,8 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
         rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
         LoadTexture("sprites/yellowbird-midflap.png", true, "player_mid");
+        LoadTexture("sprites/yellowbird-downflap.png", true, "player_down");
+        LoadTexture("sprites/yellowbird-upflap.png", true, "player_up");
     } catch (const std::exception& e) {
         std::cerr << "Error initializing shaders in Renderer: " << e.what() << std::endl;
         // Handle error appropriately
@@ -188,7 +190,7 @@ void Renderer::RenderPlayer(Player& player, bool isGameOver)
     this->playerShader->setInt("image", 0);
 
     glActiveTexture(GL_TEXTURE0);
-    this->GetTexture("player_mid").Bind();
+    player.getCurrentTexture().Bind();
 
     player.Render(*this->playerShader, isGameOver);
 

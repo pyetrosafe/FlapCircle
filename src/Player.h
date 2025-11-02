@@ -4,6 +4,8 @@
 #include <glm/glm.hpp>
 #include "Shader.h"
 #include <vector>
+#include "Texture.h"
+#include <functional>
 
 class Player
 {
@@ -23,11 +25,20 @@ public:
     void Reset(glm::vec2 pos);
     bool CheckCollisionWithBounds();
     void SetupRenderData();
+    void updateAnimation(float deltaTime);
+    void setTextures(std::vector<std::reference_wrapper<Texture2D>> textures);
+    Texture2D& getCurrentTexture();
 
 private:
     unsigned int VAO, VBO, EBO;
     int numSegments;
     void initRenderData();
+
+    std::vector<std::reference_wrapper<Texture2D>> textures;
+    int currentFrame;
+    int animationFrameIndex;
+    float animationTimer;
+    std::vector<int> animationSequence;
 };
 
 #endif

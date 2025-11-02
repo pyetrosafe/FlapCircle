@@ -4,8 +4,10 @@
 #include <iostream>
 
 Player::Player(glm::vec2 pos, float radius, float jumpForce, float gravity)
-    : Position(pos), Radius(radius), JumpForce(jumpForce), Gravity(gravity), Velocity(0.0f, 0.0f)
+    : Position(pos), Radius(radius), JumpForce(jumpForce), Gravity(gravity), Velocity(0.0f, 0.0f),
+      currentFrame(0), animationTimer(0.0f), animationFrameIndex(0)
 {
+    animationSequence = {0, 1, 0, 2}; // mid, down, mid, up
 }
 
 void Player::SetupRenderData()
@@ -74,6 +76,7 @@ void Player::Update(float deltaTime)
 {
     Velocity.y += Gravity * deltaTime;
     Position.y += Velocity.y * deltaTime;
+    updateAnimation(deltaTime);
 }
 
 void Player::Render(Shader& shader, bool isGameOver)
@@ -107,4 +110,24 @@ void Player::Reset(glm::vec2 pos)
 bool Player::CheckCollisionWithBounds()
 {
     return (Position.y + Radius > 1.0f || Position.y - Radius < -1.0f);
+}
+
+void Player::setTextures(std::vector<std::reference_wrapper<Texture2D>> textures)
+{
+    this->textures = textures;
+}
+
+Texture2D& Player::getCurrentTexture()
+{
+    return this->textures[currentFrame];
+}
+
+void Player::updateAnimation(float deltaTime)
+{
+    animationTimer += deltaTime;
+    if (animationTimer > 0.1f) { // Change frame every 0.1 seconds
+        animationTimer = 0.0f;
+        animationFrameIndex = (animationFrameIndex + 1) % animationSequence.size();
+        currentFrame = animationSequence[animationFrameIndex];
+    }
 }

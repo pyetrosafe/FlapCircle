@@ -54,6 +54,13 @@ void Game::Init()
     initOpenGL();
     initGameObjects();
     renderer.Init(pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
+
+    std::vector<std::reference_wrapper<Texture2D>> playerTextures;
+    playerTextures.push_back(std::ref(renderer.GetTexture("player_mid")));
+    playerTextures.push_back(std::ref(renderer.GetTexture("player_down")));
+    playerTextures.push_back(std::ref(renderer.GetTexture("player_up")));
+    player.setTextures(playerTextures);
+
     highScore = loadHighScore();
     resetGame();
     std::cout << "Game initialization complete." << std::flush << std::endl;
