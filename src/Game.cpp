@@ -11,12 +11,12 @@ Game::Game(unsigned int width, unsigned int height)
     : Width(width),
       Height(height),
       State(GAME_MENU),
-      player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.4f, -0.8f),
+      player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.7f, -2.0f),
       score(0),
       highScore(0),
       pipeManager(0.2f, 0.4f, 0.3f, 1.5f),
       renderer(),
-      gravity(-0.8f) // Default gravity
+      gravity(-2.0f) // Default gravity
 {
 }
 
@@ -77,7 +77,7 @@ void Game::initOpenGL()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    this->window = glfwCreateWindow(this->Width, this->Height, "Flap Circle", NULL, NULL);
+    this->window = glfwCreateWindow(this->Width, this->Height, "Flappy Bird", NULL, NULL);
     if (!this->window) {
         std::cerr << "Erro ao criar a janela GLFW!" << std::flush << std::endl;
         glfwTerminate();
@@ -195,8 +195,8 @@ void Game::Render(float deltaTime)
 
 void Game::RenderGameMenu()
 {
-    // Title: Flap Circle
-    renderer.RenderTextBox("Flap Circle", (this->Width / 2) - 250.0f, this->Height - 150.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(0.1f, 0.3f, 1.0f, 1.0f), 15.0f);
+    // Title: Flappy Bird
+    renderer.RenderTextBox("Flappy Bird", (this->Width / 2) - 250.0f, this->Height - 150.0f, 2.0f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec4(0.1f, 0.5f, 1.0f, 1.0f), 15.0f);
 
     // Menu: Iniciar button
     renderer.RenderTextBox("Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec4(0.1f, 0.75f, 0.3f, 1.0f), 25.0f);
@@ -238,8 +238,11 @@ void Game::RenderGameActive()
     renderer.RenderObstacles(pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
 
     if (this->State == GAME_ACTIVE) {
+        std::string textScore = std::to_string(this->score);
+        glm::vec2 textScoreSize = renderer.GetTextSize(textScore, 1.0f);
+
         // Render score
-        renderer.RenderTextBox("Score: " + std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(0.2f, 0.2f, 0.2f, 1.0f));
+        renderer.RenderText(std::to_string(this->score), this->Width / 2 - textScoreSize.x, this->Height -100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
     }
 }
 

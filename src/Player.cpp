@@ -83,8 +83,8 @@ void Player::Update(float deltaTime)
     // Rotation logic
     timeSinceLastJump += deltaTime;
 
-    const float maxUpwardRotation = 15.0f; // degrees (positive is counter-clockwise)
-    const float maxDownwardRotation = -60.0f; // degrees (negative is clockwise)
+    const float maxUpwardRotation = 25.0f; // degrees (positive is counter-clockwise)
+    const float maxDownwardRotation = -75.0f; // degrees (negative is clockwise)
     const float rotationInterpolationSpeed = 10.0f;
 
     float targetRotation = 0.0f;
@@ -94,14 +94,14 @@ void Player::Update(float deltaTime)
         float upwardFactor = std::min(Velocity.y / JumpForce, 1.0f);
         targetRotation = upwardFactor * maxUpwardRotation;
     } else { // Falling
-        if (timeSinceLastJump <= 1.0f) {
+        if (timeSinceLastJump <= 0.3f) {
             // Return to 0 rotation over the first second of falling
             targetRotation = 0.0f;
         } else {
             // After 1s, start nose-diving
-            float diveTime = timeSinceLastJump - 1.0f;
+            float diveTime = timeSinceLastJump - 0.3f;
             // The dive rotation happens over 2 seconds
-            float diveFactor = std::min(diveTime / 2.0f, 1.0f);
+            float diveFactor = std::min(diveTime / 1.5f, 1.0f);
             targetRotation = diveFactor * maxDownwardRotation;
         }
     }
