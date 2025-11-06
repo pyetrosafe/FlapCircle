@@ -165,7 +165,7 @@ void Game::Render(float deltaTime)
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    renderer.RenderBackground(deltaTime);
+    renderer.RenderBackground(this->State != GAME_PAUSED ? deltaTime : 0.0f);
 
     renderer.UpdateProjection(this->Width, this->Height);
 
@@ -180,7 +180,7 @@ void Game::Render(float deltaTime)
         break;
 
     case GAME_PAUSED:
-        RenderGameActive();
+        RenderGamePaused();
         break;
 
     case GAME_OVER:
@@ -188,7 +188,7 @@ void Game::Render(float deltaTime)
         break;
 
     default:
-        renderer.RenderPlayer(player, this->State == GAME_OVER);
+        RenderGameMenu();
         break;
     }
 }
@@ -196,10 +196,10 @@ void Game::Render(float deltaTime)
 void Game::RenderGameMenu()
 {
     // Title: Flap Circle
-    renderer.RenderTextBox("Flap Circle", (this->Width / 2) - 250.0f, this->Height - 150.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.1f, 0.3f, 1.0f), 15.0f);
+    renderer.RenderTextBox("Flap Circle", (this->Width / 2) - 250.0f, this->Height - 150.0f, 2.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(0.1f, 0.3f, 1.0f, 1.0f), 15.0f);
 
     // Menu: Iniciar button
-    renderer.RenderTextBox("Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.1f, 0.75f, 0.3f), 25.0f);
+    renderer.RenderTextBox("Iniciar", (this->Width / 2) - 75.0f, this->Height / 2, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec4(0.1f, 0.75f, 0.3f, 1.0f), 25.0f);
 
     // Info Panel
     {
@@ -218,7 +218,7 @@ void Game::RenderGameMenu()
         float left = this->Width / 2 - width / 2;
         float padding = 10.0f;
 
-        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec3(0.5f, 0.2f, 0.2f), 15.0f);
+        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec4(0.5f, 0.2f, 0.2f, 1.0f), 15.0f);
 
         renderer.RenderText(textSpace, left, 100.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
         renderer.RenderText(textP, left, 70.0f, 0.5f, glm::vec3(1.0f, 1.0f, 1.0f));
@@ -230,15 +230,27 @@ void Game::RenderGameMenu()
 void Game::RenderGameActive()
 {
     // Render Player
-    renderer.RenderPlayer(player, this->State == GAME_OVER);
+    renderer.RenderPlayer(player);
     renderer.RenderPlayerCollisionShape(player);
     renderer.RenderPlayerRenderShape(player);
 
     // Render Obstacles
     renderer.RenderObstacles(pipeManager.GetPipes(), pipeManager.GetPipeWidth(), pipeManager.GetPipeGap());
 
-    // Render score
-    renderer.RenderTextBox("Score: " + std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.2f, 0.2f, 0.2f));
+    if (this->State == GAME_ACTIVE) {
+        // Render score
+        renderer.RenderTextBox("Score: " + std::to_string(this->score), 10.0f, this->Height - 40.0f, 1.0f, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(0.2f, 0.2f, 0.2f, 1.0f));
+    }
+}
+
+void Game::RenderGamePaused() {
+    RenderGameActive();
+    std::string textPaused = "Game Paused";
+    float textPaused_x = this->Width / 2 - renderer.GetTextSize(textPaused, 1.5f).x  / 2;
+
+    renderer.RenderRectangle(0.0f, 0.0f, this->Width, this->Height, glm::vec4(0.2f, 0.2f, 0.2f, 0.5f));
+
+    renderer.RenderTextBox(textPaused, textPaused_x, this->Height / 2, 1.5f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec4(0.2f, 0.2f, 0.2f, 1.0f));
 }
 
 void Game::RenderGameOver()
@@ -246,7 +258,7 @@ void Game::RenderGameOver()
     std::string textGameOver = "Game Over";
     float textGameOver_x = this->Width / 2 - renderer.GetTextSize(textGameOver, 1.5f).x  / 2;
 
-    renderer.RenderTextBox(textGameOver, textGameOver_x, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f));
+    renderer.RenderTextBox(textGameOver, textGameOver_x, this->Height / 2 + 100.0f, 1.5f, glm::vec3(1.0f, 0.0f, 0.0f), glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
 
     // Score Panel
     {
@@ -265,7 +277,7 @@ void Game::RenderGameOver()
         float left = this->Width / 2 - width / 2;
         float padding = 10.0f;
 
-        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec3(0.5f, 0.7f, 0.2f), 15.0f);
+        renderer.RenderRectangle(left - padding, bottom - padding, width + 2 * padding, (top - bottom) + 2 * padding, glm::vec4(0.5f, 0.7f, 0.2f, 1.0f), 15.0f);
 
         renderer.RenderTextBox("Score: " + std::to_string(this->score), left, v_center, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
         renderer.RenderTextBox("High Score: " + std::to_string(this->highScore), left, v_center - 100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));

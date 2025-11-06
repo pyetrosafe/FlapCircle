@@ -251,7 +251,7 @@ void Renderer::setupRectangleRendering()
     std::cout << "Rectangle rendering setup complete." << std::flush << std::endl;
 }
 
-void Renderer::RenderPlayer(Player& player, bool isGameOver)
+void Renderer::RenderPlayer(Player& player)
 {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -263,7 +263,7 @@ void Renderer::RenderPlayer(Player& player, bool isGameOver)
     glActiveTexture(GL_TEXTURE0);
     player.getCurrentTexture().Bind();
 
-    player.Render(*this->playerShader, isGameOver);
+    player.Render(*this->playerShader);
 
     glDisable(GL_BLEND);
 }
@@ -309,7 +309,7 @@ void Renderer::RenderText(std::string text, float x, float y, float scale, glm::
     glDisable(GL_BLEND);
 }
 
-void Renderer::RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor, float cornerRadius)
+void Renderer::RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec4> backgroundColor, float cornerRadius)
 {
     // Render background
     if (backgroundColor.has_value()) {
@@ -329,11 +329,14 @@ void Renderer::RenderTextBox(std::string text, float x, float y, float scale, gl
     RenderText(text, x, y, scale, color);
 }
 
-void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius)
+void Renderer::RenderRectangle(float x, float y, float width, float height, glm::vec4 color, float cornerRadius)
 {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     this->rectangleShader->use();
     this->rectangleShader->setMat4("projection", this->projection_ui);
-    this->rectangleShader->setVec3("color", color);
+    this->rectangleShader->setVec4("color", color);
     this->rectangleShader->setFloat("cornerRadius", cornerRadius);
     this->rectangleShader->setVec2("rectSize", glm::vec2(width, height));
 
@@ -351,6 +354,8 @@ void Renderer::RenderRectangle(float x, float y, float width, float height, glm:
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
+
+    glDisable(GL_BLEND);
 }
 
 glm::vec2 Renderer::GetTextSize(std::string text, float scale)

@@ -33,6 +33,7 @@ public:
     void Render(float deltaTime);
     void RenderGameMenu();
     void RenderGameActive();
+    void RenderGamePaused();
     void RenderGameOver();
     void Run();
 

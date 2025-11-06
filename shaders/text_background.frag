@@ -3,7 +3,7 @@ out vec4 FragColor;
 
 in vec2 TexCoords;
 
-uniform vec3 color;
+uniform vec4 color;
 uniform float cornerRadius;
 uniform vec2 rectSize;
 
@@ -33,5 +33,5 @@ void main()
         discard;
     }
 
-    FragColor = vec4(color, 1.0);
+    FragColor = color;
 }

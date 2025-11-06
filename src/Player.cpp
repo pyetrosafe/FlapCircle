@@ -110,18 +110,14 @@ void Player::Update(float deltaTime)
     rotation += (targetRotation - rotation) * rotationInterpolationSpeed * deltaTime;
 }
 
-void Player::Render(Shader& shader, bool isGameOver)
+void Player::Render(Shader& shader)
 {
     shader.use();
 
     // Build transformation matrices separately for clarity and correctness
     glm::mat4 translationMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(Position, 0.0f));
     glm::mat4 rotationMatrix = glm::rotate(glm::mat4(1.0f), glm::radians(rotation), glm::vec3(0.0f, 0.0f, 1.0f));
-
     glm::mat4 scaleMatrix = glm::mat4(1.0f);
-    if (isGameOver) {
-        scaleMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(1.5f, 1.5f, 1.0f));
-    }
 
     // Combine matrices in T * R * S order
     glm::mat4 model = translationMatrix * rotationMatrix * scaleMatrix;

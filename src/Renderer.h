@@ -48,14 +48,14 @@ public:
 
     void Init(float pipeWidth, float pipeGap);
     void UpdateProjection(unsigned int width, unsigned int height);
-    void RenderPlayer(Player& player, bool isGameOver);
+    void RenderPlayer(Player& player);
     void RenderPlayerCollisionShape(Player& player);
     void RenderPlayerRenderShape(Player& player);
     void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
     void RenderBackground(float deltaTime);
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
-    void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
-    void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius = 0.0f);
+    void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec4> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
+    void RenderRectangle(float x, float y, float width, float height, glm::vec4 color, float cornerRadius = 0.0f);
     glm::vec2 GetTextSize(std::string text, float scale);
     TextBounds GetTextBoundingBox(std::string text, float x, float y, float scale);
 

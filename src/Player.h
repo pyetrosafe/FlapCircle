@@ -22,7 +22,7 @@ public:
     ~Player();
 
     void Update(float deltaTime);
-    void Render(Shader& shader, bool isGameOver);
+    void Render(Shader& shader);
     void Jump();
     void Reset(glm::vec2 pos);
     bool CheckCollisionWithBounds();
