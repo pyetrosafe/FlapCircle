@@ -309,6 +309,20 @@ void Renderer::RenderText(std::string text, float x, float y, float scale, glm::
     glDisable(GL_BLEND);
 }
 
+void Renderer::RenderTextShadow(std::string text, float x, float y, float scale, glm::vec3 color, glm::vec3 shadowColor, float distance, float angleDegrees)
+{
+    // Calculate shadow offset
+    float angleRadians = glm::radians(angleDegrees);
+    float offsetX = distance * cos(angleRadians);
+    float offsetY = distance * sin(angleRadians);
+
+    // Render shadow text
+    RenderText(text, x + offsetX, y + offsetY, scale, shadowColor);
+
+    // Render main text
+    RenderText(text, x, y, scale, color);
+}
+
 void Renderer::RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec4> backgroundColor, float cornerRadius)
 {
     // Render background

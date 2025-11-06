@@ -98,7 +98,7 @@ void Player::Update(float deltaTime)
             // Return to 0 rotation over the first second of falling
             targetRotation = 0.0f;
         } else {
-            // After 1s, start nose-diving
+            // After 0.3s, start nose-diving
             float diveTime = timeSinceLastJump - 0.3f;
             // The dive rotation happens over 2 seconds
             float diveFactor = std::min(diveTime / 1.5f, 1.0f);

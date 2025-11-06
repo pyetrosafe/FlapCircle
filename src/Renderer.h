@@ -54,6 +54,7 @@ public:
     void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
     void RenderBackground(float deltaTime);
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
+    void RenderTextShadow(std::string text, float x, float y, float scale, glm::vec3 color, glm::vec3 shadowColor, float distance = 2.0f, float angleDegrees = -45.0f);
     void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec4> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
     void RenderRectangle(float x, float y, float width, float height, glm::vec4 color, float cornerRadius = 0.0f);
     glm::vec2 GetTextSize(std::string text, float scale);

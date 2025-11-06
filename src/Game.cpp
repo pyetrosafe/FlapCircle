@@ -242,7 +242,7 @@ void Game::RenderGameActive()
         glm::vec2 textScoreSize = renderer.GetTextSize(textScore, 1.0f);
 
         // Render score
-        renderer.RenderText(std::to_string(this->score), this->Width / 2 - textScoreSize.x, this->Height -100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f));
+        renderer.RenderTextShadow(std::to_string(this->score), this->Width / 2 - textScoreSize.x, this->Height -100.0f, 1.0f, glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f), 3.0f, -30.0f);
     }
 }
 
