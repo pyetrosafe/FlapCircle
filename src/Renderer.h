@@ -52,6 +52,7 @@ public:
     void RenderPlayerCollisionShape(Player& player);
     void RenderPlayerRenderShape(Player& player);
     void RenderObstacles(const std::vector<Pipe>& pipes, float pipeWidth, float pipeGap);
+    void RenderBackground(float deltaTime);
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color);
     void RenderTextBox(std::string text, float x, float y, float scale, glm::vec3 color, std::optional<glm::vec3> backgroundColor = std::nullopt, float cornerRadius = 0.0f);
     void RenderRectangle(float x, float y, float width, float height, glm::vec3 color, float cornerRadius = 0.0f);
@@ -78,14 +79,20 @@ private:
     std::unique_ptr<Shader> textShader;
     std::unique_ptr<Shader> rectangleShader;
     std::unique_ptr<Shader> debugShader;
+    std::unique_ptr<Shader> backgroundShader;
 
     glm::mat4 projection_world;
     glm::mat4 projection_ui;
 
+    // Background
+    unsigned int backgroundVAO, backgroundVBO;
+    float background_x_offset;
+    const float background_scroll_speed = 0.15f;
 
 
     void setupPipeBodyRendering(float pipeWidth);
     void setupPipeHeadRendering(float pipeWidth);
+    void setupBackgroundRendering();
     void setupTextRendering();
     void setupRectangleRendering();
     void setupCircleRendering();

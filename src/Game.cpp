@@ -40,7 +40,7 @@ void Game::Run()
 
         ProcessInput(this->window);
         Update(deltaTime);
-        Render();
+        Render(deltaTime);
 
         glfwSwapBuffers(this->window);
         glfwPollEvents();
@@ -160,10 +160,12 @@ void Game::Update(float deltaTime)
     }
 }
 
-void Game::Render()
+void Game::Render(float deltaTime)
 {
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
+
+    renderer.RenderBackground(deltaTime);
 
     renderer.UpdateProjection(this->Width, this->Height);
 

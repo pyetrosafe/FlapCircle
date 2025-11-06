@@ -30,7 +30,7 @@ public:
     void Init();
     void ProcessInput(GLFWwindow* window);
     void Update(float deltaTime);
-    void Render();
+    void Render(float deltaTime);
     void RenderGameMenu();
     void RenderGameActive();
     void RenderGameOver();

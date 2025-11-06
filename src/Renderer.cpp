@@ -17,6 +17,8 @@ Renderer::~Renderer()
     glDeleteVertexArrays(1, &this->pipeHeadVAO);
     glDeleteBuffers(1, &this->pipeHeadVBO);
     glDeleteBuffers(1, &this->pipeHeadEBO);
+    glDeleteVertexArrays(1, &this->backgroundVAO);
+    glDeleteBuffers(1, &this->backgroundVBO);
     glDeleteVertexArrays(1, &this->textVAO);
     glDeleteBuffers(1, &this->textVBO);
     glDeleteVertexArrays(1, &this->rectangleVAO);
@@ -41,6 +43,8 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         textShader = std::make_unique<Shader>("shaders/text.vert", "shaders/text.frag");
         rectangleShader = std::make_unique<Shader>("shaders/text_background.vert", "shaders/text_background.frag");
         debugShader = std::make_unique<Shader>("shaders/debug.vert", "shaders/debug.frag");
+        backgroundShader = std::make_unique<Shader>("shaders/background.vert", "shaders/background.frag");
+
         LoadTexture("sprites/yellowbird-midflap-hd.png", true, "player_mid");
         LoadTexture("sprites/yellowbird-downflap-hd.png", true, "player_down");
         LoadTexture("sprites/yellowbird-upflap-hd.png", true, "player_up");
@@ -48,13 +52,19 @@ void Renderer::Init(float pipeWidth, float pipeGap)
         LoadTexture("sprites/pipe-green-body.png", true, "pipe_body");
         this->GetTexture("pipe_body").SetFilters(GL_NEAREST, GL_NEAREST);
         this->GetTexture("pipe_body").SetWrap(GL_REPEAT, GL_CLAMP_TO_EDGE);
+        LoadTexture("sprites/background-day.png", false, "background");
+
     } catch (const std::exception& e) {
         std::cerr << "Error initializing shaders in Renderer: " << e.what() << std::endl;
         // Handle error appropriately
     }
 
+    // Initialize background offset
+    background_x_offset = 0.0f;
+
     setupPipeBodyRendering(pipeWidth);
     setupPipeHeadRendering(pipeWidth);
+    setupBackgroundRendering();
     setupTextRendering();
     setupRectangleRendering();
     setupCircleRendering();
@@ -66,6 +76,7 @@ void Renderer::UpdateProjection(unsigned int width, unsigned int height)
     this->projection_ui = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height));
     this->projection_world = glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f);
 }
+
 void Renderer::setupPipeBodyRendering(float pipeWidth)
 {
     std::cout << "Setting up pipe body rendering..." << std::flush << std::endl;
@@ -552,6 +563,79 @@ void Renderer::setupQuadOutlineRendering()
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    glBindVertexArray(0);
+}
+
+void Renderer::setupBackgroundRendering()
+{
+    float worldAspectRatio = 16.0f / 9.0f;
+    float worldWidth = 2.0f * worldAspectRatio;
+    float worldHeight = 2.0f;
+
+    // Calculate how many times the texture should repeat horizontally
+    // to maintain its aspect ratio given the new world dimensions.
+    float textureAspectRatio = 288.0f / 512.0f;
+    float numHorizontalRepeats = worldWidth / (worldHeight * textureAspectRatio);
+
+    float vertices[] = {
+        // positions                       // texture coords
+        -worldWidth / 2,  1.0f, 0.0f,                  1.0f, // top-left
+         worldWidth / 2,  1.0f, numHorizontalRepeats,  1.0f, // top-right
+         worldWidth / 2, -1.0f, numHorizontalRepeats,  0.0f, // bottom-right
+        -worldWidth / 2, -1.0f, 0.0f,                  0.0f  // bottom-left
+    };
+
+    unsigned int indices[] = {
+        0, 2, 3, // first triangle
+        0, 1, 2  // second triangle
+    };
+
+    unsigned int EBO;
+    glGenVertexArrays(1, &this->backgroundVAO);
+    glGenBuffers(1, &this->backgroundVBO);
+    glGenBuffers(1, &EBO);
+
+    glBindVertexArray(this->backgroundVAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, this->backgroundVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    // Position attribute
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    // Texture coord attribute
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    glBindVertexArray(0);
+}
+
+void Renderer::RenderBackground(float deltaTime)
+{
+    // Update offset
+    background_x_offset += background_scroll_speed * deltaTime;
+    // Wrap the offset to prevent it from growing indefinitely
+    if (background_x_offset > 100.0f) { // Arbitrary large number
+        background_x_offset = fmod(background_x_offset, 1.0f);
+    }
+
+    // The texture wrap mode GL_REPEAT handles the tiling.
+    // We just need to draw one large quad.
+    glm::mat4 backgroundProjection = glm::ortho(-1.0f * (16.0f / 9.0f), 1.0f * (16.0f / 9.0f), -1.0f, 1.0f, -1.0f, 1.0f);
+    this->backgroundShader->use();
+    this->backgroundShader->setMat4("projection", backgroundProjection);
+    this->backgroundShader->setInt("image", 0);
+    this->backgroundShader->setFloat("x_offset", background_x_offset);
+
+    glActiveTexture(GL_TEXTURE0);
+    this->GetTexture("background").Bind();
+
+    glBindVertexArray(this->backgroundVAO);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
 }
 
