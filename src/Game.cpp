@@ -14,7 +14,7 @@ Game::Game(unsigned int width, unsigned int height)
       player(glm::vec2(-0.5f, 0.0f), 0.1f, 0.7f, -2.0f),
       score(0),
       highScore(0),
-      pipeManager(0.2f, 0.4f, 0.3f, 1.5f),
+      pipeManager(0.2f, 0.45f, 0.3f, 1.0f),
       renderer(),
       gravity(-2.0f) // Default gravity
 {
