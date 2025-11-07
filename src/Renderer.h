@@ -46,7 +46,7 @@ public:
     Renderer();
     ~Renderer();
 
-    void Init(float pipeWidth, float pipeGap);
+    void Init(float pipeWidth, float pipeGap, Player& player);
     void UpdateProjection(unsigned int width, unsigned int height);
     void RenderPlayer(Player& player);
     void RenderPlayerCollisionShape(Player& player);
@@ -60,6 +60,11 @@ public:
     glm::vec2 GetTextSize(std::string text, float scale);
     TextBounds GetTextBoundingBox(std::string text, float x, float y, float scale);
 
+    // Font management
+    bool LoadFont(const std::string& fontName, const std::string& fontPath);
+    void SetDefaultFont(const std::string& fontName);
+    void SetFont(const std::string& fontName);
+
     // Resource management
     void LoadTexture(const char* file, bool alpha, std::string name);
     Texture2D& GetTexture(std::string name);
@@ -71,8 +76,10 @@ private:
     unsigned int rectangleVAO, rectangleVBO;
     unsigned int circleVAO, circleVBO;
     unsigned int quadOutlineVAO, quadOutlineVBO;
-    std::map<char, Character> Characters;
     std::map<std::string, Texture2D> Textures;
+    std::map<std::string, std::map<char, Character>> Fonts;
+    std::string m_defaultFontName;
+    std::string m_activeFontName;
 
 
     std::unique_ptr<Shader> playerShader;
@@ -98,6 +105,8 @@ private:
     void setupRectangleRendering();
     void setupCircleRendering();
     void setupQuadOutlineRendering();
+    void setupPlayerRendering(Player& player);
+
 };
 
 #endif

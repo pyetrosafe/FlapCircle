@@ -28,13 +28,16 @@ Renderer::~Renderer()
     glDeleteVertexArrays(1, &this->quadOutlineVAO);
     glDeleteBuffers(1, &this->quadOutlineVBO);
     // Delete character textures
-    for (auto const& [key, val] : this->Characters)
+    for (auto const& [fontName, characterMap] : this->Fonts)
     {
-        glDeleteTextures(1, &val.TextureID);
+        for (auto const& [key, val] : characterMap)
+        {
+            glDeleteTextures(1, &val.TextureID);
+        }
     }
 }
 
-void Renderer::Init(float pipeWidth, float pipeGap)
+void Renderer::Init(float pipeWidth, float pipeGap, Player& player)
 {
     // Load shaders
     try {
@@ -69,6 +72,7 @@ void Renderer::Init(float pipeWidth, float pipeGap)
     setupRectangleRendering();
     setupCircleRendering();
     setupQuadOutlineRendering();
+    setupPlayerRendering(player);
 }
 
 void Renderer::UpdateProjection(unsigned int width, unsigned int height)
@@ -148,29 +152,61 @@ void Renderer::setupPipeHeadRendering(float pipeWidth)
 
 void Renderer::setupTextRendering()
 {
-    std::cout << "Setting up text rendering..." << std::endl;
-    // FreeType
+    // Load fonts
+    if (!LoadFont("arial", "fonts/arial.ttf")) {
+        std::cerr << "Failed to load critical font: arial. Exiting." << std::endl;
+        exit(-1);
+    }
+
+    if (!LoadFont("jaro", "fonts/static/Jaro-Regular.ttf")) {
+        std::cerr << "Failed to load critical font: jaro. Exiting." << std::endl;
+        exit(-1);
+    }
+
+    if (!LoadFont("roboto", "fonts/static/Roboto-Regular.ttf")) {
+        std::cerr << "Failed to load critical font: jaro. Exiting." << std::endl;
+        exit(-1);
+    }
+
+    SetDefaultFont("roboto");
+
+    // configure VAO/VBO for texture quads
+    glGenVertexArrays(1, &textVAO);
+    glGenBuffers(1, &textVBO);
+    glBindVertexArray(textVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, textVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+}
+
+bool Renderer::LoadFont(const std::string& fontName, const std::string& fontPath)
+{
+    std::cout << "Loading font: " << fontName << " from " << fontPath << std::endl;
+    std::map<char, Character> characters;
     FT_Library ft;
     if (FT_Init_FreeType(&ft))
     {
         std::cout << "ERROR::FREETYPE: Could not init FreeType Library" << std::endl;
-        return;
+        return false;
     }
     std::cout << "FreeType library initialized." << std::endl;
 
     FT_Face face;
     // Or can use the font: "fonts/Roboto-Regular.ttf"
-    if (FT_New_Face(ft, "fonts/arial.ttf", 0, &face))
+    if (FT_New_Face(ft, fontPath.c_str(), 0, &face))
     {
         std::cout << "ERROR::FREETYPE: Failed to load font" << std::endl;
-        return;
+        return false;
     }
     std::cout << "Font face loaded." << std::endl;
 
     if (FT_Set_Pixel_Sizes(face, 0, 48))
     {
         std::cout << "ERROR::FREETYPE: Failed to set pixel size" << std::endl;
-        return;
+        return false;
     }
     std::cout << "Pixel size set." << std::endl;
 
@@ -190,15 +226,9 @@ void Renderer::setupTextRendering()
         glGenTextures(1, &texture);
         glBindTexture(GL_TEXTURE_2D, texture);
         glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            GL_RED,
-            face->glyph->bitmap.width,
-            face->glyph->bitmap.rows,
-            0,
-            GL_RED,
-            GL_UNSIGNED_BYTE,
-            face->glyph->bitmap.buffer
+            GL_TEXTURE_2D, 0, GL_RED,
+            face->glyph->bitmap.width, face->glyph->bitmap.rows, 0,
+            GL_RED, GL_UNSIGNED_BYTE, face->glyph->bitmap.buffer
         );
         // set texture options
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -212,7 +242,7 @@ void Renderer::setupTextRendering()
             glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
             static_cast<unsigned int>(face->glyph->advance.x)
         };
-        Characters.insert(std::pair<char, Character>(c, character));
+        characters.insert(std::pair<char, Character>(c, character));
     }
     std::cout << "Characters loaded." << std::endl;
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -221,18 +251,20 @@ void Renderer::setupTextRendering()
     FT_Done_FreeType(ft);
     std::cout << "FreeType resources released." << std::endl;
 
-    // configure VAO/VBO for texture quads
-    glGenVertexArrays(1, &textVAO);
-    glGenBuffers(1, &textVBO);
-    glBindVertexArray(textVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, textVBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    this->Fonts.insert(std::make_pair(fontName, characters));
+    std::cout << "Font " << fontName << " loaded successfully." << std::endl;
+    return true;
+}
 
-    std::cout << "Text rendering setup complete." << std::endl;
+void Renderer::SetDefaultFont(const std::string& fontName)
+{
+    this->m_defaultFontName = fontName;
+    this->m_activeFontName = fontName;
+}
+
+void Renderer::SetFont(const std::string& fontName)
+{
+    this->m_activeFontName = fontName;
 }
 
 void Renderer::setupRectangleRendering()
@@ -249,6 +281,15 @@ void Renderer::setupRectangleRendering()
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
     std::cout << "Rectangle rendering setup complete." << std::flush << std::endl;
+}
+
+void Renderer::setupPlayerRendering(Player& player)
+{
+    std::vector<std::reference_wrapper<Texture2D>> playerTextures;
+    playerTextures.push_back(std::ref(GetTexture("player_mid")));
+    playerTextures.push_back(std::ref(GetTexture("player_down")));
+    playerTextures.push_back(std::ref(GetTexture("player_up")));
+    player.setTextures(playerTextures);
 }
 
 void Renderer::RenderPlayer(Player& player)
@@ -270,6 +311,9 @@ void Renderer::RenderPlayer(Player& player)
 
 void Renderer::RenderText(std::string text, float x, float y, float scale, glm::vec3 color)
 {
+    // Get the character map for the currently active font
+    auto& characterMap = this->Fonts.at(this->m_activeFontName);
+
     // Render text
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -282,7 +326,7 @@ void Renderer::RenderText(std::string text, float x, float y, float scale, glm::
     float original_x = x;
     for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
-        Character ch = Characters[*c];
+        Character ch = characterMap.at(*c);
         float xpos = original_x + ch.Bearing.x * scale;
         float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
         float w = ch.Size.x * scale;
@@ -307,6 +351,9 @@ void Renderer::RenderText(std::string text, float x, float y, float scale, glm::
     glBindVertexArray(0);
     glBindTexture(GL_TEXTURE_2D, 0);
     glDisable(GL_BLEND);
+
+    // Reset active font to default
+    this->m_activeFontName = this->m_defaultFontName;
 }
 
 void Renderer::RenderTextShadow(std::string text, float x, float y, float scale, glm::vec3 color, glm::vec3 shadowColor, float distance, float angleDegrees)
@@ -316,8 +363,13 @@ void Renderer::RenderTextShadow(std::string text, float x, float y, float scale,
     float offsetX = distance * cos(angleRadians);
     float offsetY = distance * sin(angleRadians);
 
+    std::string tempActiveFontName = this->m_activeFontName;
+
     // Render shadow text
     RenderText(text, x + offsetX, y + offsetY, scale, shadowColor);
+
+    // Set again the same font to shadow
+    SetFont(tempActiveFontName);
 
     // Render main text
     RenderText(text, x, y, scale, color);
@@ -374,23 +426,28 @@ void Renderer::RenderRectangle(float x, float y, float width, float height, glm:
 
 glm::vec2 Renderer::GetTextSize(std::string text, float scale)
 {
+    auto& characterMap = this->Fonts.at(this->m_activeFontName);
     float width = 0;
     float max_height = 0;
 
     for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
-        Character ch = Characters[*c];
+        Character ch = characterMap.at(*c);
         width += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)
         if (ch.Size.y * scale > max_height)
         {
             max_height = ch.Size.y * scale;
         }
     }
+
+    // Reset active font to default
+    // this->m_activeFontName = this->m_defaultFontName;
     return glm::vec2(width, max_height);
 }
 
 TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, float scale)
 {
+    auto& characterMap = this->Fonts.at(this->m_activeFontName);
     float y_min = y;
     float y_max = y;
     float x_max = x;
@@ -399,7 +456,7 @@ TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, floa
 
     for (std::string::const_iterator c = text.begin(); c != text.end(); c++)
     {
-        Character ch = Characters[*c];
+        Character ch = characterMap.at(*c);
 
         float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
         float h = ch.Size.y * scale;
@@ -413,6 +470,8 @@ TextBounds Renderer::GetTextBoundingBox(std::string text, float x, float y, floa
     x_max = width + x;
     height = y_max - y_min;
 
+    // Reset active font to default
+    // this->m_activeFontName = this->m_defaultFontName;
     return {x, y_min, x_max, y_max, width, height};
 }
 

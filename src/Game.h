@@ -19,7 +19,8 @@ enum GameState {
     GAME_MENU,
     GAME_ACTIVE,
     GAME_PAUSED,
-    GAME_OVER
+    GAME_OVER,
+    GAME_QUIT
 };
 
 class Game {
@@ -34,6 +35,7 @@ public:
     void RenderGameMenu();
     void RenderGameActive();
     void RenderGamePaused();
+    void RenderGameQuit();
     void RenderGameOver();
     void Run();
 
